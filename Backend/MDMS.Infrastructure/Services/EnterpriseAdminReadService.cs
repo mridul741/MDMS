@@ -255,7 +255,10 @@ public sealed class EnterpriseAdminReadService : IEnterpriseAdminReadService
 
     public async Task<EnterpriseSettingDto?> GetEnterpriseSettingsAsync(CancellationToken ct = default)
     {
-        var setting = await _db.EnterpriseSettings.AsNoTracking().FirstOrDefaultAsync(ct);
+        var setting = await _db.EnterpriseSettings
+            .AsNoTracking()
+            .OrderBy(s => s.Id)
+            .FirstOrDefaultAsync(ct);
         if (setting is null)
         {
             return null;
