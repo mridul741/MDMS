@@ -1,3 +1,4 @@
+@model MDMS.Frontend.ViewModels.CustomerDetailViewModel
 
 @{
     Layout = "~/Views/Shared/_ZoneAdminLayout.cshtml";
@@ -7,7 +8,7 @@
 <div class="dashboard-header">
     <div>
         <h2>Customer Details</h2>
-        <p>Customer account and meter information.</p>
+        <p>Customer account and associated meter information.</p>
     </div>
     <a asp-action="Users" class="btn btn-outline-primary">Back to Customers</a>
 </div>
@@ -16,36 +17,55 @@
     <h4>Personal Information</h4>
     <table class="table">
         <tbody>
-            <tr><th>Customer ID</th><td>CUST001</td></tr>
-            <tr><th>Customer Name</th><td>Ananya Rao</td></tr>
-            <tr><th>Email</th><td>ananya@example.com</td></tr>
-            <tr><th>Phone</th><td>+91 9876543210</td></tr>
-            <tr><th>Address</th><td>Bengaluru, Karnataka</td></tr>
-            <tr><th>Zone</th><td>Zone 1</td></tr>
-            <tr><th>Account Status</th><td><span class="badge bg-success">Active</span></td></tr>
+            <tr><th>Customer ID</th><td>@Model.Id</td></tr>
+            <tr><th>Customer Name</th><td>@Model.Name</td></tr>
+            <tr><th>Email</th><td>@Model.Email</td></tr>
+            <tr><th>Phone</th><td>@Model.Phone</td></tr>
+            <tr><th>Zone</th><td>@Model.ZoneName</td></tr>
+            <tr><th>Account Status</th><td>@Model.Status</td></tr>
         </tbody>
     </table>
 </div>
 
 <div class="dashboard-section">
-    <h4>Connection Details</h4>
-    <table class="table">
-        <tbody>
-            <tr><th>Account Number</th><td>ACC001234</td></tr>
-            <tr><th>Meter Number</th><td>MTR001</td></tr>
-            <tr><th>Connection Type</th><td>Residential</td></tr>
-            <tr><th>Installation Date</th><td>15 Jan 2025</td></tr>
-        </tbody>
-    </table>
-</div>
-
-<div class="dashboard-section">
-    <h4>Billing Summary</h4>
-    <div class="stats-grid">
-        <div class="stat-card"><div class="stat-label">Current Bill</div><div class="stat-value">₹1,850</div></div>
-        <div class="stat-card"><div class="stat-label">Outstanding Balance</div><div class="stat-value">₹1,850</div></div>
-        <div class="stat-card"><div class="stat-label">Last Payment</div><div class="stat-value">₹1,620</div></div>
+    <h4>Associated Meters</h4>
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Meter Number</th>
+                    <th>Zone</th>
+                    <th>Tariff Category</th>
+                    <th>Latest Reading</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Meters.Count == 0)
+                {
+                    <tr><td colspan="6">No meters are associated with this customer.</td></tr>
+                }
+                else
+                {
+                    @foreach (var meter in Model.Meters)
+                    {
+                        <tr>
+                            <td>@meter.MeterNumber</td>
+                            <td>@meter.ZoneName</td>
+                            <td>@meter.TariffCategory</td>
+                            <td>@meter.LastReading.ToString("N2") kWh</td>
+                            <td>@meter.Status</td>
+                            <td>
+                                <a asp-action="MeterDetails" asp-route-id="@meter.Id"
+                                   class="btn btn-sm btn-primary">View Meter</a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
     </div>
 </div>
 
-<p class="text-muted">Customer information is sample data and is displayed for Phase 1 demonstration.</p>
+<p class="text-muted">Customer details are read-only in Phase 1. Customer updates and deletion are not enabled.</p>

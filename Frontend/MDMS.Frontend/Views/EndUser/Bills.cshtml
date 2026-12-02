@@ -1,6 +1,9 @@
 
+@model MDMS.Frontend.ViewModels.BillsViewModel
+
 @{
     ViewData["Title"] = "Bills & Payments";
+    var currentBill = Model?.Items.FirstOrDefault();
 }
 
 <div class="dashboard-header">
@@ -13,96 +16,105 @@
 <div class="dashboard-section">
     <h4>Current Bill</h4>
 
-    <div class="stats-grid">
-        <div class="stat-card">
-            <div class="stat-label">Bill Amount</div>
-            <div class="stat-value">₹1,850.00</div>
-            <div class="stat-description">November 2026</div>
-        </div>
+    @if (currentBill != null)
+    {
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Bill Amount</div>
+                <div class="stat-value">₹@currentBill.TotalAmount.ToString("N2")</div>
+                <div class="stat-description">
+                    @currentBill.BillingMonth.ToString("MMMM yyyy")
+                </div>
+            </div>
 
-        <div class="stat-card">
-            <div class="stat-label">Due Date</div>
-            <div class="stat-value">05 Dec 2026</div>
-            <div class="stat-description">Payment deadline</div>
-        </div>
+            <div class="stat-card">
+                <div class="stat-label">Due Date</div>
+                <div class="stat-value">
+                    @currentBill.DueDate.ToString("dd MMM yyyy")
+                </div>
+                <div class="stat-description">Payment deadline</div>
+            </div>
 
-        <div class="stat-card">
-            <div class="stat-label">Payment Status</div>
-            <div class="stat-value">Pending</div>
-            <div class="stat-description">Awaiting payment</div>
+            <div class="stat-card">
+                <div class="stat-label">Payment Status</div>
+                <div class="stat-value">@currentBill.Status</div>
+                <div class="stat-description">Current bill status</div>
+            </div>
         </div>
-    </div>
+    }
+    else
+    {
+        <p>No bill information is currently available.</p>
+    }
 </div>
 
 <div class="dashboard-section">
     <h4>Bill History</h4>
 
-    <div class="table-responsive">
-        <table class="table">
-            <thead>
-                <tr>
-                    <th>Bill Month</th>
-                    <th>Bill Date</th>
-                    <th>Due Date</th>
-                    <th>Amount</th>
-                    <th>Status</th>
-                    <th>Action</th>
-                </tr>
-            </thead>
+    @if (Model?.Items.Any() == true)
+    {
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Bill Month</th>
+                        <th>Meter Number</th>
+                        <th>Due Date</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Paid Date</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
 
-            <tbody>
-                <tr>
-                    <td>November 2026</td>
-                    <td>01 Dec 2026</td>
-                    <td>05 Dec 2026</td>
-                    <td>₹1,850.00</td>
-                    <td><span class="badge bg-warning text-dark">Pending</span></td>
-                    <td>
-                        <button class="btn btn-sm btn-primary" disabled>
-                            View Details
-                        </button>
-                    </td>
-                </tr>
+                <tbody>
+                    @foreach (var bill in Model.Items)
+                    {
+                        <tr>
+                            <td>@bill.BillingMonth.ToString("MMMM yyyy")</td>
+                            <td>@bill.MeterNumber</td>
+                            <td>@bill.DueDate.ToString("dd MMM yyyy")</td>
+                            <td>₹@bill.TotalAmount.ToString("N2")</td>
 
-                <tr>
-                    <td>October 2026</td>
-                    <td>01 Nov 2026</td>
-                    <td>05 Nov 2026</td>
-                    <td>₹1,620.00</td>
-                    <td><span class="badge bg-success">Paid</span></td>
-                    <td>
-                        <button class="btn btn-sm btn-secondary" disabled>
-                            View Details
-                        </button>
-                    </td>
-                </tr>
+                            <td>
+                                @if (bill.Status.Equals("Paid", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    <span class="badge bg-success">Paid</span>
+                                }
+                                else if (bill.Status.Equals("Overdue", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    <span class="badge bg-danger">Overdue</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning text-dark">
+                                        @bill.Status
+                                    </span>
+                                }
+                            </td>
 
-                <tr>
-                    <td>September 2026</td>
-                    <td>01 Oct 2026</td>
-                    <td>05 Oct 2026</td>
-                    <td>₹1,740.00</td>
-                    <td><span class="badge bg-success">Paid</span></td>
-                    <td>
-                        <button class="btn btn-sm btn-secondary" disabled>
-                            View Details
-                        </button>
-                    </td>
-                </tr>
+                            <td>
+                                @(bill.PaidOnDate?.ToString("dd MMM yyyy") ?? "—")
+                            </td>
 
-                <tr>
-                    <td>August 2026</td>
-                    <td>01 Sep 2026</td>
-                    <td>05 Sep 2026</td>
-                    <td>₹1,920.00</td>
-                    <td><span class="badge bg-danger">Overdue</span></td>
-                    <td>
-                        <button class="btn btn-sm btn-secondary" disabled>
-                            View Details
-                        </button>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
+                            <td>
+                                <a asp-controller="EndUser"
+                                   asp-action="BillDetails"
+                                   asp-route-id="@bill.Id"
+                                   class="btn btn-outline-primary btn-sm">
+                                    View Details
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <p>Showing @Model.Items.Count of @Model.TotalCount bills.</p>
+    }
+    else
+    {
+        <p>No bills found.</p>
+    }
 </div>

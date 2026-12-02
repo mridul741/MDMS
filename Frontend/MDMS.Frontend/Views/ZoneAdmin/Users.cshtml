@@ -1,3 +1,4 @@
+@model MDMS.Frontend.ViewModels.PagedResultViewModel<MDMS.Frontend.ViewModels.CustomerListItemViewModel>
 
 @{
     Layout = "~/Views/Shared/_ZoneAdminLayout.cshtml";
@@ -6,38 +7,86 @@
 
 <div class="dashboard-header">
     <div>
-        <h2>User Management</h2>
+        <h2>Customer Management</h2>
         <p>View customers registered under your assigned zone.</p>
     </div>
 </div>
 
 <div class="stats-grid">
-    <div class="stat-card"><div class="stat-label">Total Customers</div><div class="stat-value">120</div></div>
-    <div class="stat-card"><div class="stat-label">Active Accounts</div><div class="stat-value">112</div></div>
-    <div class="stat-card"><div class="stat-label">Inactive Accounts</div><div class="stat-value">8</div></div>
+    <div class="stat-card">
+        <div class="stat-label">Customers Found</div>
+        <div class="stat-value">@Model.TotalCount</div>
+    </div>
 </div>
 
 <div class="dashboard-section">
-    <div class="row mb-3">
-        <div class="col-md-8">
-            <input type="text" class="form-control" placeholder="Search customers by name or ID..." disabled />
+    <form method="get" asp-action="Users" class="row mb-3">
+        <div class="col-md-8 mb-2">
+            <input type="text" name="search" value="@ViewBag.Search"
+                   class="form-control" placeholder="Search by customer name, email or phone..." />
         </div>
-        <div class="col-md-4">
-            <button class="btn btn-primary w-100" disabled>Search</button>
+        <div class="col-md-4 mb-2">
+            <button type="submit" class="btn btn-primary w-100">Search</button>
         </div>
-    </div>
+    </form>
 
     <div class="table-responsive">
         <table class="table">
             <thead>
-                <tr><th>Customer ID</th><th>Name</th><th>Email</th><th>Meter Number</th><th>Status</th><th>Action</th></tr>
+                <tr>
+                    <th>Customer ID</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Meter Count</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
             </thead>
             <tbody>
-                <tr><td>CUST001</td><td>Ananya Rao</td><td>ananya@example.com</td><td>MTR001</td><td><span class="badge bg-success">Active</span></td><td><a asp-action="CustomerDetails" class="btn btn-sm btn-primary">View</a></td></tr>
-                <tr><td>CUST002</td><td>Rahul Kumar</td><td>rahul@example.com</td><td>MTR002</td><td><span class="badge bg-success">Active</span></td><td><a asp-action="CustomerDetails" class="btn btn-sm btn-primary">View</a></td></tr>
-                <tr><td>CUST003</td><td>Priya Sharma</td><td>priya@example.com</td><td>MTR003</td><td><span class="badge bg-warning text-dark">Inactive</span></td><td><a asp-action="CustomerDetails" class="btn btn-sm btn-primary">View</a></td></tr>
-                <tr><td>CUST004</td><td>Arjun Nair</td><td>arjun@example.com</td><td>MTR004</td><td><span class="badge bg-success">Active</span></td><td><a asp-action="CustomerDetails" class="btn btn-sm btn-primary">View</a></td></tr>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr><td colspan="7">No customers found.</td></tr>
+                }
+                else
+                {
+                    @foreach (var customer in Model.Items)
+                    {
+                        <tr>
+                            <td>@customer.Id</td>
+                            <td>@customer.Name</td>
+                            <td>@customer.Email</td>
+                            <td>@customer.Phone</td>
+                            <td>@customer.MeterCount</td>
+                            <td>
+                                <span class="badge bg-@(customer.Status == "Active" ? "success" : "warning text-dark")">
+                                    @customer.Status
+                                </span>
+                            </td>
+                            <td>
+                                <a asp-action="CustomerDetails" asp-route-id="@customer.Id"
+                                   class="btn btn-sm btn-primary">View</a>
+                            </td>
+                        </tr>
+                    }
+                }
             </tbody>
         </table>
+    </div>
+
+    <div class="text-muted">Page @Model.Page of @Model.TotalPages</div>
+    <div class="mt-2">
+        @if (Model.Page > 1)
+        {
+            <a asp-action="Users" asp-route-page="@(Model.Page - 1)"
+               asp-route-search="@ViewBag.Search"
+               class="btn btn-outline-primary btn-sm">Previous</a>
+        }
+        @if (Model.Page < Model.TotalPages)
+        {
+            <a asp-action="Users" asp-route-page="@(Model.Page + 1)"
+               asp-route-search="@ViewBag.Search"
+               class="btn btn-outline-primary btn-sm">Next</a>
+        }
     </div>
 </div>

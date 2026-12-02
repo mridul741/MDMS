@@ -1,3 +1,4 @@
+@model MDMS.Frontend.ViewModels.EnterpriseReportsViewModel
 
 @{
     ViewData["Title"] = "Enterprise Reports";
@@ -14,23 +15,82 @@
     <div class="row g-3">
         <div class="col-md-4">
             <label class="form-label">Zone</label>
-            <select class="form-select" disabled><option>All Zones</option><option>Zone 1</option></select>
+            <select class="form-select" disabled>
+                <option>All Zones</option>
+                @foreach (var zone in Model.Zones)
+                {
+                    <option>@zone.Name</option>
+                }
+            </select>
         </div>
         <div class="col-md-4">
             <label class="form-label">Report Type</label>
-            <select class="form-select" disabled><option>Consumption Summary</option><option>Meter Status</option></select>
+            <select class="form-select" disabled>
+                <option>Consumption Summary</option>
+                <option>Meter Status</option>
+            </select>
         </div>
         <div class="col-md-4">
             <label class="form-label">Period</label>
-            <select class="form-select" disabled><option>Current Month</option><option>Previous Month</option></select>
+            <select class="form-select" disabled>
+                <option>Available Summary</option>
+            </select>
         </div>
     </div>
     <button class="btn btn-primary mt-3" disabled>Generate Report</button>
-    <small class="text-muted d-block mt-2">Report generation will be connected in a future phase.</small>
+    <small class="text-muted d-block mt-2">
+        Report generation is not enabled in Phase 1.
+    </small>
 </div>
 
-<div class="row g-3">
-    <div class="col-md-4"><div class="card p-3"><p class="text-muted mb-1">Total Consumption</p><h3>48,250 kWh</h3></div></div>
-    <div class="col-md-4"><div class="card p-3"><p class="text-muted mb-1">Active Meters</p><h3>562</h3></div></div>
-    <div class="col-md-4"><div class="card p-3"><p class="text-muted mb-1">Pending Alerts</p><h3>18</h3></div></div>
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card p-3 h-100">
+            <p class="text-muted mb-1">Total Zones</p>
+            <h3>@Model.Dashboard.TotalZones</h3>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-3 h-100">
+            <p class="text-muted mb-1">Total Meters</p>
+            <h3>@Model.Dashboard.TotalMeters</h3>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-3 h-100">
+            <p class="text-muted mb-1">Critical Alerts</p>
+            <h3>@Model.Dashboard.CriticalAlertsCount</h3>
+        </div>
+    </div>
+</div>
+
+<div class="card p-4">
+    <h5 class="mb-3">Average Consumption by Zone</h5>
+
+    @if (Model.Dashboard.AvgConsumptionPerZone.Any())
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Zone</th>
+                        <th>Average Consumption</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var point in Model.Dashboard.AvgConsumptionPerZone)
+                    {
+                        <tr>
+                            <td>@point.Label</td>
+                            <td>@point.Value.ToString("N2") kWh</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <p class="text-muted mb-0">No consumption summary is available.</p>
+    }
 </div>

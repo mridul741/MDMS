@@ -1,3 +1,4 @@
+@model List<MDMS.Frontend.ViewModels.EnterpriseZoneSummaryViewModel>
 
 @{
     ViewData["Title"] = "Zone Management";
@@ -12,16 +13,63 @@
 <div class="card p-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h5 class="mb-0">Registered Zones</h5>
-        <button class="btn btn-primary" disabled title="Available in a future phase">Add Zone</button>
+        <button class="btn btn-primary" disabled title="Not available in Phase 1">
+            Add Zone
+        </button>
     </div>
+
     <div class="table-responsive">
         <table class="table table-hover align-middle">
-            <thead><tr><th>Zone ID</th><th>Zone Name</th><th>Zone Admin</th><th>Customers</th><th>Meters</th><th>Status</th><th>Details</th></tr></thead>
+            <thead>
+                <tr>
+                    <th>Zone ID</th>
+                    <th>Zone Code</th>
+                    <th>Zone Name</th>
+                    <th>Location</th>
+                    <th>Zone Admin</th>
+                    <th>Meters</th>
+                    <th>Status</th>
+                    <th>Details</th>
+                </tr>
+            </thead>
             <tbody>
-                <tr><td>ZN001</td><td>Zone 1</td><td>Ravi Kumar</td><td>120</td><td>150</td><td><span class="badge bg-success">Active</span></td><td><a asp-action="ZoneDetails" asp-route-id="1">View</a></td></tr>
-                <tr><td>ZN002</td><td>Zone 2</td><td>Priya Sharma</td><td>120</td><td>150</td><td><span class="badge bg-success">Active</span></td><td><a asp-action="ZoneDetails" asp-route-id="2">View</a></td></tr>
-                <tr><td>ZN003</td><td>Zone 3</td><td>Arun Das</td><td>120</td><td>150</td><td><span class="badge bg-success">Active</span></td><td><a asp-action="ZoneDetails" asp-route-id="3">View</a></td></tr>
-                <tr><td>ZN004</td><td>Zone 4</td><td>Meera Nair</td><td>120</td><td>150</td><td><span class="badge bg-warning text-dark">Attention</span></td><td><a asp-action="ZoneDetails" asp-route-id="4">View</a></td></tr>
+                @if (Model.Any())
+                {
+                    @foreach (var zone in Model)
+                    {
+                        <tr>
+                            <td>@zone.Id</td>
+                            <td>@zone.Code</td>
+                            <td>@zone.Name</td>
+                            <td>@zone.Location</td>
+                            <td>@zone.AssignedAdminName</td>
+                            <td>@zone.TotalMeters</td>
+                            <td>
+                                @if (zone.Status.Equals("Active", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    <span class="badge bg-success">@zone.Status</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">@zone.Status</span>
+                                }
+                            </td>
+                            <td>
+                                <a asp-action="ZoneDetails" asp-route-id="@zone.Id">
+                                    View
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="8" class="text-center text-muted">
+                            No zones are available.
+                        </td>
+                    </tr>
+                }
             </tbody>
         </table>
     </div>

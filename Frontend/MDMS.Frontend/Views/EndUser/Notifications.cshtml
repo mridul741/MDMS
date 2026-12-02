@@ -1,164 +1,104 @@
+@model List<MDMS.Frontend.ViewModels.NotificationsViewModel>
 
 @{
-    ViewData["Title"] = "Alerts & Notifications";
+    ViewData["Title"] = "Notifications";
+
+    var totalNotifications = Model.Count;
+    var unreadNotifications = Model.Count(n => !n.IsRead);
+    var readNotifications = Model.Count(n => n.IsRead);
 }
 
 <div class="dashboard-header">
     <div>
-        <h2>Alerts & Notifications</h2>
-        <p>Stay updated about your electricity account and meter activity.</p>
+        <h2>Notifications</h2>
+        <p>View your account and electricity service notifications.</p>
     </div>
 </div>
 
 <div class="stats-grid">
     <div class="stat-card">
         <div class="stat-label">Total Notifications</div>
-        <div class="stat-value">5</div>
-        <div class="stat-description">Recent notifications</div>
+        <div class="stat-value">@totalNotifications</div>
     </div>
 
     <div class="stat-card">
-        <div class="stat-label">Unread Notifications</div>
-        <div class="stat-value">3</div>
-        <div class="stat-description">Require your attention</div>
+        <div class="stat-label">Unread</div>
+        <div class="stat-value">@unreadNotifications</div>
     </div>
 
     <div class="stat-card">
-        <div class="stat-label">Important Alerts</div>
-        <div class="stat-value">2</div>
-        <div class="stat-description">Account-related alerts</div>
+        <div class="stat-label">Read</div>
+        <div class="stat-value">@readNotifications</div>
     </div>
 </div>
 
 <div class="dashboard-section">
-    <h4>Recent Notifications</h4>
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <h4>Recent Notifications</h4>
 
-    <div class="table-responsive">
-        <table class="table">
-            <thead>
-                <tr>
-                    <th>Notification</th>
-                    <th>Category</th>
-                    <th>Date</th>
-                    <th>Priority</th>
-                    <th>Status</th>
-                </tr>
-            </thead>
+        <a asp-action="Notifications"
+           asp-route-unreadOnly="true"
+           class="btn btn-outline-primary">
+            Show Unread
+        </a>
 
-            <tbody>
-                <tr>
-                    <td>
-                        <strong>November Bill Generated</strong>
-                        <br />
-                        Your November electricity bill of ₹1,850 has been generated.
-                    </td>
-                    <td>Billing</td>
-                    <td>01 Dec 2026</td>
-                    <td><span class="badge bg-warning text-dark">Medium</span></td>
-                    <td><span class="badge bg-primary">Unread</span></td>
-                </tr>
-
-                <tr>
-                    <td>
-                        <strong>Payment Reminder</strong>
-                        <br />
-                        Your electricity bill payment is due on 05 Dec 2026.
-                    </td>
-                    <td>Payment</td>
-                    <td>02 Dec 2026</td>
-                    <td><span class="badge bg-danger">High</span></td>
-                    <td><span class="badge bg-primary">Unread</span></td>
-                </tr>
-
-                <tr>
-                    <td>
-                        <strong>Meter Reading Updated</strong>
-                        <br />
-                        Your latest meter reading is 12,695.8 kWh.
-                    </td>
-                    <td>Meter</td>
-                    <td>30 Nov 2026</td>
-                    <td><span class="badge bg-info text-dark">Low</span></td>
-                    <td><span class="badge bg-primary">Unread</span></td>
-                </tr>
-
-                <tr>
-                    <td>
-                        <strong>October Payment Received</strong>
-                        <br />
-                        Your payment of ₹1,620 was successfully recorded.
-                    </td>
-                    <td>Payment</td>
-                    <td>05 Nov 2026</td>
-                    <td><span class="badge bg-info text-dark">Low</span></td>
-                    <td><span class="badge bg-success">Read</span></td>
-                </tr>
-
-                <tr>
-                    <td>
-                        <strong>Account Information Updated</strong>
-                        <br />
-                        Your account information was updated.
-                    </td>
-                    <td>Account</td>
-                    <td>01 Nov 2026</td>
-                    <td><span class="badge bg-info text-dark">Low</span></td>
-                    <td><span class="badge bg-success">Read</span></td>
-                </tr>
-            </tbody>
-        </table>
+        <a asp-action="Notifications"
+           class="btn btn-outline-secondary">
+            Show All
+        </a>
     </div>
+
+    @if (Model.Any())
+    {
+        <div class="table-responsive mt-3">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Category</th>
+                        <th>Message</th>
+                        <th>Date</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var notification in Model.OrderByDescending(n => n.Timestamp))
+                    {
+                        <tr>
+                            <td>@notification.Title</td>
+                            <td>@notification.Category</td>
+                            <td>@notification.Message</td>
+                            <td>@notification.Timestamp.ToString("dd MMM yyyy HH:mm")</td>
+                            <td>
+                                @if (notification.IsRead)
+                                {
+                                    <span class="badge bg-success">Read</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning text-dark">Unread</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <p class="text-muted mt-3">There are no notifications to display.</p>
+    }
 </div>
 
 <div class="dashboard-section">
     <h4>Notification Preferences</h4>
 
-    <p>These are display-only preferences for Phase 1.</p>
+    <p class="text-muted">
+        Your current notification preferences are available in your profile.
+    </p>
 
-    <form>
-        <div class="mb-3 form-check">
-            <input type="checkbox"
-                   class="form-check-input"
-                   id="emailNotifications"
-                   checked
-                   disabled />
-
-            <label class="form-check-label" for="emailNotifications">
-                Email Notifications
-            </label>
-        </div>
-
-        <div class="mb-3 form-check">
-            <input type="checkbox"
-                   class="form-check-input"
-                   id="smsNotifications"
-                   checked
-                   disabled />
-
-            <label class="form-check-label" for="smsNotifications">
-                SMS Notifications
-            </label>
-        </div>
-
-        <div class="mb-3 form-check">
-            <input type="checkbox"
-                   class="form-check-input"
-                   id="billReminders"
-                   checked
-                   disabled />
-
-            <label class="form-check-label" for="billReminders">
-                Bill Payment Reminders
-            </label>
-        </div>
-
-        <button type="button" class="btn btn-primary" disabled>
-            Save Preferences
-        </button>
-    </form>
+    <a asp-action="Profile" class="btn btn-outline-primary">
+        View Profile Settings
+    </a>
 </div>
-
-<p class="text-muted">
-    Notification records and preferences are sample data.
-    Actual email/SMS delivery and preference updates are not included in Phase 1.
-</p>

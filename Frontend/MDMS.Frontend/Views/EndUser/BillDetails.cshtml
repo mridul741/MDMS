@@ -1,3 +1,4 @@
+@model MDMS.Frontend.ViewModels.BillDetailViewModel
 
 @{
     ViewData["Title"] = "Bill Details";
@@ -6,7 +7,7 @@
 <div class="dashboard-header">
     <div>
         <h2>Bill Details</h2>
-        <p>View the detailed breakdown of your electricity bill.</p>
+        <p>Detailed information about your electricity bill.</p>
     </div>
 
     <a asp-controller="EndUser"
@@ -18,24 +19,26 @@
 
 <div class="dashboard-section">
     <div class="d-flex justify-content-between align-items-center mb-3">
-        <h4>November 2026 Bill</h4>
-        <span class="badge bg-warning text-dark">Pending</span>
+        <h4>@Model.BillingMonth.ToString("MMMM yyyy") Bill</h4>
+        <span class="badge @(Model.Status.Equals("Paid", StringComparison.OrdinalIgnoreCase) ? "bg-success" : "bg-warning text-dark")">
+            @Model.Status
+        </span>
     </div>
 
     <div class="stats-grid">
         <div class="stat-card">
             <div class="stat-label">Bill Number</div>
-            <div class="stat-value">BILL-2026-011</div>
+            <div class="stat-value">#@Model.Id</div>
         </div>
 
         <div class="stat-card">
-            <div class="stat-label">Bill Date</div>
-            <div class="stat-value">01 Dec 2026</div>
+            <div class="stat-label">Billing Month</div>
+            <div class="stat-value">@Model.BillingMonth.ToString("MMM yyyy")</div>
         </div>
 
         <div class="stat-card">
             <div class="stat-label">Due Date</div>
-            <div class="stat-value">05 Dec 2026</div>
+            <div class="stat-value">@Model.DueDate.ToString("dd MMM yyyy")</div>
         </div>
     </div>
 </div>
@@ -47,93 +50,92 @@
         <tbody>
             <tr>
                 <th>Customer Name</th>
-                <td>Sample Customer</td>
+                <td>@Model.CustomerName</td>
             </tr>
             <tr>
                 <th>Customer ID</th>
-                <td>CUST001</td>
+                <td>@Model.CustomerId</td>
             </tr>
             <tr>
                 <th>Meter Number</th>
-                <td>MTR001</td>
+                <td>@Model.MeterNumber</td>
             </tr>
             <tr>
                 <th>Zone</th>
-                <td>Zone 1</td>
+                <td>@Model.ZoneName</td>
             </tr>
             <tr>
                 <th>Billing Period</th>
-                <td>01 Nov 2026 - 30 Nov 2026</td>
+                <td>@Model.BillingMonth.ToString("MMMM yyyy")</td>
             </tr>
         </tbody>
     </table>
 </div>
 
 <div class="dashboard-section">
-    <h4>Consumption Details</h4>
+    <h4>Daily Consumption Details</h4>
+
+    @if (Model.Days.Any())
+    {
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Meter Reading</th>
+                        <th>Consumption (kWh)</th>
+                        <th>Cost</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var day in Model.Days)
+                    {
+                        <tr>
+                            <td>@day.Date.ToString("dd MMM yyyy")</td>
+                            <td>@day.Reading.ToString("N2")</td>
+                            <td>@day.ConsumptionKwh.ToString("N2")</td>
+                            <td>₹@day.Cost.ToString("N2")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <p class="text-muted">No daily consumption records are available for this bill.</p>
+    }
+</div>
+
+<div class="dashboard-section">
+    <h4>Bill Amount</h4>
 
     <table class="table">
         <tbody>
             <tr>
-                <th>Previous Meter Reading</th>
-                <td>12,450 kWh</td>
+                <th>Total Bill Amount</th>
+                <td><strong>₹@Model.TotalAmount.ToString("N2")</strong></td>
             </tr>
             <tr>
-                <th>Current Meter Reading</th>
-                <td>12,695.8 kWh</td>
+                <th>Payment Status</th>
+                <td>@Model.Status</td>
             </tr>
             <tr>
-                <th>Total Consumption</th>
-                <td>245.8 kWh</td>
+                <th>Payment Date</th>
+                <td>
+                    @(Model.PaidOnDate.HasValue
+                        ? Model.PaidOnDate.Value.ToString("dd MMM yyyy")
+                        : "Not paid yet")
+                </td>
             </tr>
         </tbody>
     </table>
-</div>
-
-<div class="dashboard-section">
-    <h4>Bill Amount Breakdown</h4>
-
-    <table class="table">
-        <tbody>
-            <tr>
-                <th>Energy Charges</th>
-                <td>₹1,500.00</td>
-            </tr>
-            <tr>
-                <th>Fixed Charges</th>
-                <td>₹200.00</td>
-            </tr>
-            <tr>
-                <th>Taxes & Other Charges</th>
-                <td>₹150.00</td>
-            </tr>
-            <tr>
-                <th>Previous Balance</th>
-                <td>₹0.00</td>
-            </tr>
-            <tr>
-                <th><strong>Total Amount</strong></th>
-                <td><strong>₹1,850.00</strong></td>
-            </tr>
-        </tbody>
-    </table>
-</div>
-
-<div class="dashboard-section">
-    <h4>Payment Information</h4>
-
-    <p>
-        <strong>Payment Status:</strong>
-        <span class="badge bg-warning text-dark">Pending</span>
-    </p>
-
-    <p><strong>Payment Date:</strong> Not paid yet</p>
 
     <button type="button" class="btn btn-primary" disabled>
         Pay Now
     </button>
 
     <p class="text-muted mt-2">
-        Online payment functionality will be implemented in a future phase.
+        Online payment functionality is not yet available.
     </p>
 </div>
