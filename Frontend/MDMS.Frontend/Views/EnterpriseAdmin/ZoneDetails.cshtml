@@ -1,0 +1,43 @@
+
+@{
+    ViewData["Title"] = "Zone Details";
+    Layout = "~/Views/Shared/_EnterpriseAdminLayout.cshtml";
+}
+
+<div class="page-header mb-4">
+    <a asp-action="Zones">← Back to Zones</a>
+    <h2 class="mt-2">Zone Details</h2>
+    <p class="text-muted">Sample details for Zone 1.</p>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="card p-3"><p class="text-muted mb-1">Zone ID</p><h5>ZN001</h5></div></div>
+    <div class="col-md-3"><div class="card p-3"><p class="text-muted mb-1">Zone Admin</p><h5>Ravi Kumar</h5></div></div>
+    <div class="col-md-3"><div class="card p-3"><p class="text-muted mb-1">Customers</p><h5>120</h5></div></div>
+    <div class="col-md-3"><div class="card p-3"><p class="text-muted mb-1">Meters</p><h5>150</h5></div></div>
+</div>
+
+<div class="card p-4 mb-4">
+    <h5>Zone Information</h5>
+    <dl class="row mb-0">
+        <dt class="col-sm-3">Zone Name</dt><dd class="col-sm-9">Zone 1</dd>
+        <dt class="col-sm-3">Location</dt><dd class="col-sm-9">North Division</dd>
+        <dt class="col-sm-3">Administrator Email</dt><dd class="col-sm-9">ravi.kumar@mdms.in</dd>
+        <dt class="col-sm-3">Status</dt><dd class="col-sm-9"><span class="badge bg-success">Active</span></dd>
+    </dl>
+</div>
+
+<div class="card p-4">
+    <h5>Zone Performance</h5>
+    <div class="table-responsive">
+        <table class="table">
+            <thead><tr><th>Metric</th><th>Value</th></tr></thead>
+            <tbody>
+                <tr><td>Active Meters</td><td>142</td></tr>
+                <tr><td>Inactive Meters</td><td>8</td></tr>
+                <tr><td>Open Alerts</td><td>5</td></tr>
+                <tr><td>Last Data Sync</td><td>02 Dec 2026, 09:30 AM</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,56 @@
+
+@{
+    Layout = "~/Views/Shared/_ZoneAdminLayout.cshtml";
+    ViewData["Title"] = "Zone Reports";
+}
+
+<div class="dashboard-header">
+    <div>
+        <h2>Zone Reports</h2>
+        <p>Review consumption, billing and meter statistics for Zone 1.</p>
+    </div>
+</div>
+
+<div class="dashboard-section">
+    <h4>Report Filters</h4>
+    <div class="row">
+        <div class="col-md-4 mb-3">
+            <label class="form-label">Report Type</label>
+            <select class="form-select" disabled>
+                <option>Consumption Report</option>
+                <option>Billing Report</option>
+                <option>Meter Status Report</option>
+            </select>
+        </div>
+        <div class="col-md-4 mb-3">
+            <label class="form-label">From Date</label>
+            <input type="date" class="form-control" disabled />
+        </div>
+        <div class="col-md-4 mb-3">
+            <label class="form-label">To Date</label>
+            <input type="date" class="form-control" disabled />
+        </div>
+    </div>
+    <button class="btn btn-primary" disabled>Generate Report</button>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card"><div class="stat-label">Monthly Consumption</div><div class="stat-value">18,450 kWh</div></div>
+    <div class="stat-card"><div class="stat-label">Bills Generated</div><div class="stat-value">120</div></div>
+    <div class="stat-card"><div class="stat-label">Pending Bills</div><div class="stat-value">18</div></div>
+    <div class="stat-card"><div class="stat-label">Collection Amount</div><div class="stat-value">₹1,82,400</div></div>
+</div>
+
+<div class="dashboard-section">
+    <h4>Monthly Consumption Summary</h4>
+    <table class="table">
+        <thead><tr><th>Month</th><th>Consumption</th><th>Bill Amount</th><th>Paid Bills</th><th>Pending Bills</th></tr></thead>
+        <tbody>
+            <tr><td>November 2026</td><td>18,450 kWh</td><td>₹2,10,500</td><td>102</td><td>18</td></tr>
+            <tr><td>October 2026</td><td>17,920 kWh</td><td>₹2,05,200</td><td>110</td><td>10</td></tr>
+            <tr><td>September 2026</td><td>17,500 kWh</td><td>₹1,98,700</td><td>115</td><td>5</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<p class="text-muted">Report filtering, generation and downloads are not enabled in Phase 1.</p>

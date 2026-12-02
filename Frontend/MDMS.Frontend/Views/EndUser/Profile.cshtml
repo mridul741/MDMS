@@ -1,0 +1,180 @@
+
+@{
+    ViewData["Title"] = "Profile & Settings";
+}
+
+<div class="dashboard-header">
+    <div>
+        <h2>Profile & Settings</h2>
+        <p>View your account information and notification preferences.</p>
+    </div>
+</div>
+
+<div class="dashboard-section">
+    <h4>Profile Information</h4>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-label">Customer Name</div>
+            <div class="stat-value">Ananya Rao</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-label">Customer ID</div>
+            <div class="stat-value">CUST001</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-label">Account Status</div>
+            <div class="stat-value">
+                <span class="badge bg-success">Active</span>
+            </div>
+        </div>
+    </div>
+
+    <form>
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label for="fullName" class="form-label">Full Name</label>
+                <input type="text"
+                       class="form-control"
+                       id="fullName"
+                       value="Ananya Rao"
+                       readonly />
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label for="customerId" class="form-label">Customer ID</label>
+                <input type="text"
+                       class="form-control"
+                       id="customerId"
+                       value="CUST001"
+                       readonly />
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label for="email" class="form-label">Email Address</label>
+                <input type="email"
+                       class="form-control"
+                       id="email"
+                       value="ananya.rao@example.com"
+                       readonly />
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label for="phone" class="form-label">Phone Number</label>
+                <input type="tel"
+                       class="form-control"
+                       id="phone"
+                       value="+91 9876543210"
+                       readonly />
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label for="address" class="form-label">Address</label>
+                <input type="text"
+                       class="form-control"
+                       id="address"
+                       value="Bengaluru, Karnataka"
+                       readonly />
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label for="zone" class="form-label">Assigned Zone</label>
+                <input type="text"
+                       class="form-control"
+                       id="zone"
+                       value="Zone 1"
+                       readonly />
+            </div>
+        </div>
+
+        <button type="button" class="btn btn-primary" disabled>
+            Edit Profile
+        </button>
+    </form>
+</div>
+
+<div class="dashboard-section">
+    <h4>Account Information</h4>
+
+    <table class="table">
+        <tbody>
+            <tr>
+                <th>Account Number</th>
+                <td>ACC001234</td>
+            </tr>
+
+            <tr>
+                <th>Meter Number</th>
+                <td>MTR001</td>
+            </tr>
+
+            <tr>
+                <th>Connection Type</th>
+                <td>Residential</td>
+            </tr>
+
+            <tr>
+                <th>Account Created</th>
+                <td>15 Jan 2025</td>
+            </tr>
+
+            <tr>
+                <th>Account Status</th>
+                <td><span class="badge bg-success">Active</span></td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<div class="dashboard-section">
+    <h4>Notification Settings</h4>
+
+    <form>
+        <div class="form-check mb-3">
+            <input class="form-check-input"
+                   type="checkbox"
+                   id="emailAlerts"
+                   checked
+                   disabled />
+
+            <label class="form-check-label" for="emailAlerts">
+                Receive email notifications
+            </label>
+        </div>
+
+        <div class="form-check mb-3">
+            <input class="form-check-input"
+                   type="checkbox"
+                   id="smsAlerts"
+                   checked
+                   disabled />
+
+            <label class="form-check-label" for="smsAlerts">
+                Receive SMS notifications
+            </label>
+        </div>
+
+        <div class="form-check mb-3">
+            <input class="form-check-input"
+                   type="checkbox"
+                   id="billReminders"
+                   checked
+                   disabled />
+
+            <label class="form-check-label" for="billReminders">
+                Receive bill payment reminders
+            </label>
+        </div>
+
+        <button type="button" class="btn btn-primary" disabled>
+            Save Settings
+        </button>
+    </form>
+</div>
+
+<p class="text-muted">
+    Profile information and settings are sample display data.
+    Editing and saving account information will be implemented in a future phase.
+</p>

@@ -1,0 +1,41 @@
+
+@{
+    ViewData["Title"] = "Enterprise Dashboard";
+    Layout = "~/Views/Shared/_EnterpriseAdminLayout.cshtml";
+}
+
+<div class="page-header mb-4">
+    <h2>Enterprise Dashboard</h2>
+    <p class="text-muted">Overview of the entire meter management system.</p>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="card p-3 h-100"><p class="text-muted mb-1">Total Zones</p><h3>4</h3><span class="text-success">All registered</span></div></div>
+    <div class="col-md-3"><div class="card p-3 h-100"><p class="text-muted mb-1">Total Meters</p><h3>600</h3><span class="text-success">562 active</span></div></div>
+    <div class="col-md-3"><div class="card p-3 h-100"><p class="text-muted mb-1">Total Customers</p><h3>480</h3><span class="text-muted">Across all zones</span></div></div>
+    <div class="col-md-3"><div class="card p-3 h-100"><p class="text-muted mb-1">Open Alerts</p><h3>18</h3><span class="text-warning">Requires attention</span></div></div>
+</div>
+
+<div class="card p-4 mb-4">
+    <h5>Zone Overview</h5>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead><tr><th>Zone</th><th>Zone Admin</th><th>Meters</th><th>Customers</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+                <tr><td>Zone 1</td><td>Ravi Kumar</td><td>150</td><td>120</td><td><span class="badge bg-success">Active</span></td><td><a asp-action="ZoneDetails" asp-route-id="1">View</a></td></tr>
+                <tr><td>Zone 2</td><td>Priya Sharma</td><td>150</td><td>120</td><td><span class="badge bg-success">Active</span></td><td><a asp-action="ZoneDetails" asp-route-id="2">View</a></td></tr>
+                <tr><td>Zone 3</td><td>Arun Das</td><td>150</td><td>120</td><td><span class="badge bg-success">Active</span></td><td><a asp-action="ZoneDetails" asp-route-id="3">View</a></td></tr>
+                <tr><td>Zone 4</td><td>Meera Nair</td><td>150</td><td>120</td><td><span class="badge bg-warning text-dark">Attention</span></td><td><a asp-action="ZoneDetails" asp-route-id="4">View</a></td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card p-4">
+    <h5>Recent System Activity</h5>
+    <ul class="mb-0">
+        <li class="mb-2">Zone 1 completed its latest meter synchronization.</li>
+        <li class="mb-2">A new alert was recorded in Zone 4.</li>
+        <li>Zone 2 reported its monthly consumption summary.</li>
+    </ul>
+</div>

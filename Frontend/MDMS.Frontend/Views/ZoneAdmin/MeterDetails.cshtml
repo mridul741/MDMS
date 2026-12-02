@@ -1,0 +1,60 @@
+
+@{
+    Layout = "~/Views/Shared/_ZoneAdminLayout.cshtml";
+    ViewData["Title"] = "Meter Details";
+}
+
+<div class="dashboard-header">
+    <div>
+        <h2>Meter Details</h2>
+        <p>Detailed information and reading history for MTR001.</p>
+    </div>
+    <a asp-action="Meters" class="btn btn-outline-primary">Back to Meters</a>
+</div>
+
+<div class="dashboard-section">
+    <h4>Meter Information</h4>
+    <table class="table">
+        <tbody>
+            <tr><th>Meter Number</th><td>MTR001</td></tr>
+            <tr><th>Customer</th><td>Ananya Rao</td></tr>
+            <tr><th>Customer ID</th><td>CUST001</td></tr>
+            <tr><th>Meter Type</th><td>Smart Meter</td></tr>
+            <tr><th>Zone</th><td>Zone 1</td></tr>
+            <tr><th>Installation Date</th><td>15 Jan 2025</td></tr>
+            <tr><th>Status</th><td><span class="badge bg-success">Active</span></td></tr>
+        </tbody>
+    </table>
+</div>
+
+<div class="dashboard-section">
+    <h4>Reading Summary</h4>
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-label">Latest Reading</div>
+            <div class="stat-value">12,695.8 kWh</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Previous Reading</div>
+            <div class="stat-value">12,450 kWh</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Consumption</div>
+            <div class="stat-value">245.8 kWh</div>
+        </div>
+    </div>
+</div>
+
+<div class="dashboard-section">
+    <h4>Reading History</h4>
+    <table class="table">
+        <thead><tr><th>Date</th><th>Reading</th><th>Consumption</th><th>Source</th></tr></thead>
+        <tbody>
+            <tr><td>30 Nov 2026</td><td>12,695.8</td><td>245.8 kWh</td><td>Smart Meter</td></tr>
+            <tr><td>31 Oct 2026</td><td>12,450.0</td><td>239.5 kWh</td><td>Smart Meter</td></tr>
+            <tr><td>30 Sep 2026</td><td>12,210.5</td><td>225.3 kWh</td><td>Smart Meter</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<p class="text-muted">Sample meter data. Meter updates and reading corrections are not enabled in Phase 1.</p>

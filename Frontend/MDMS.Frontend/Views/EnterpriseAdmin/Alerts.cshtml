@@ -1,0 +1,25 @@
+
+@{
+    ViewData["Title"] = "Enterprise Alerts";
+    Layout = "~/Views/Shared/_EnterpriseAdminLayout.cshtml";
+}
+
+<div class="page-header mb-4">
+    <h2>Enterprise Alerts</h2>
+    <p class="text-muted">Monitor alerts reported across all zones.</p>
+</div>
+
+<div class="card p-4">
+    <h5 class="mb-3">Recent Alerts</h5>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead><tr><th>Alert ID</th><th>Description</th><th>Zone</th><th>Date</th><th>Severity</th><th>Status</th></tr></thead>
+            <tbody>
+                <tr><td>ALT001</td><td>Meter communication failure</td><td>Zone 1</td><td>02 Dec 2026</td><td><span class="badge bg-danger">High</span></td><td>Open</td></tr>
+                <tr><td>ALT002</td><td>Unusual consumption detected</td><td>Zone 2</td><td>01 Dec 2026</td><td><span class="badge bg-warning text-dark">Medium</span></td><td>Open</td></tr>
+                <tr><td>ALT003</td><td>Low battery warning</td><td>Zone 4</td><td>30 Nov 2026</td><td><span class="badge bg-info text-dark">Low</span></td><td>Under Review</td></tr>
+                <tr><td>ALT004</td><td>Reading unavailable</td><td>Zone 3</td><td>29 Nov 2026</td><td><span class="badge bg-warning text-dark">Medium</span></td><td>Open</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>

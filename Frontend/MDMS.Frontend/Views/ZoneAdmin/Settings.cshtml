@@ -1,0 +1,50 @@
+
+@{
+    Layout = "~/Views/Shared/_ZoneAdminLayout.cshtml";
+    ViewData["Title"] = "Zone Settings";
+}
+
+<div class="dashboard-header">
+    <div>
+        <h2>Zone Settings</h2>
+        <p>View zone information and notification preferences.</p>
+    </div>
+</div>
+
+<div class="dashboard-section">
+    <h4>Zone Information</h4>
+    <table class="table">
+        <tbody>
+            <tr><th>Zone ID</th><td>ZONE001</td></tr>
+            <tr><th>Zone Name</th><td>Zone 1</td></tr>
+            <tr><th>Assigned Administrator</th><td>Zone Admin</td></tr>
+            <tr><th>Region</th><td>Bengaluru</td></tr>
+            <tr><th>Status</th><td><span class="badge bg-success">Active</span></td></tr>
+        </tbody>
+    </table>
+</div>
+
+<div class="dashboard-section">
+    <h4>Notification Preferences</h4>
+
+    <form>
+        <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" id="meterAlerts" checked disabled />
+            <label class="form-check-label" for="meterAlerts">Meter fault alerts</label>
+        </div>
+
+        <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" id="consumptionAlerts" checked disabled />
+            <label class="form-check-label" for="consumptionAlerts">Unusual consumption alerts</label>
+        </div>
+
+        <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" id="billingAlerts" checked disabled />
+            <label class="form-check-label" for="billingAlerts">Billing alerts</label>
+        </div>
+
+        <button type="button" class="btn btn-primary" disabled>Save Preferences</button>
+    </form>
+</div>
+
+<p class="text-muted">These settings are display-only sample values for Phase 1.</p>

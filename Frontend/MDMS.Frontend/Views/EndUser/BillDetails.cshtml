@@ -1,0 +1,139 @@
+
+@{
+    ViewData["Title"] = "Bill Details";
+}
+
+<div class="dashboard-header">
+    <div>
+        <h2>Bill Details</h2>
+        <p>View the detailed breakdown of your electricity bill.</p>
+    </div>
+
+    <a asp-controller="EndUser"
+       asp-action="Bills"
+       class="btn btn-outline-primary">
+        Back to Bills
+    </a>
+</div>
+
+<div class="dashboard-section">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4>November 2026 Bill</h4>
+        <span class="badge bg-warning text-dark">Pending</span>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-label">Bill Number</div>
+            <div class="stat-value">BILL-2026-011</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-label">Bill Date</div>
+            <div class="stat-value">01 Dec 2026</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-label">Due Date</div>
+            <div class="stat-value">05 Dec 2026</div>
+        </div>
+    </div>
+</div>
+
+<div class="dashboard-section">
+    <h4>Customer & Meter Information</h4>
+
+    <table class="table">
+        <tbody>
+            <tr>
+                <th>Customer Name</th>
+                <td>Sample Customer</td>
+            </tr>
+            <tr>
+                <th>Customer ID</th>
+                <td>CUST001</td>
+            </tr>
+            <tr>
+                <th>Meter Number</th>
+                <td>MTR001</td>
+            </tr>
+            <tr>
+                <th>Zone</th>
+                <td>Zone 1</td>
+            </tr>
+            <tr>
+                <th>Billing Period</th>
+                <td>01 Nov 2026 - 30 Nov 2026</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<div class="dashboard-section">
+    <h4>Consumption Details</h4>
+
+    <table class="table">
+        <tbody>
+            <tr>
+                <th>Previous Meter Reading</th>
+                <td>12,450 kWh</td>
+            </tr>
+            <tr>
+                <th>Current Meter Reading</th>
+                <td>12,695.8 kWh</td>
+            </tr>
+            <tr>
+                <th>Total Consumption</th>
+                <td>245.8 kWh</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<div class="dashboard-section">
+    <h4>Bill Amount Breakdown</h4>
+
+    <table class="table">
+        <tbody>
+            <tr>
+                <th>Energy Charges</th>
+                <td>₹1,500.00</td>
+            </tr>
+            <tr>
+                <th>Fixed Charges</th>
+                <td>₹200.00</td>
+            </tr>
+            <tr>
+                <th>Taxes & Other Charges</th>
+                <td>₹150.00</td>
+            </tr>
+            <tr>
+                <th>Previous Balance</th>
+                <td>₹0.00</td>
+            </tr>
+            <tr>
+                <th><strong>Total Amount</strong></th>
+                <td><strong>₹1,850.00</strong></td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<div class="dashboard-section">
+    <h4>Payment Information</h4>
+
+    <p>
+        <strong>Payment Status:</strong>
+        <span class="badge bg-warning text-dark">Pending</span>
+    </p>
+
+    <p><strong>Payment Date:</strong> Not paid yet</p>
+
+    <button type="button" class="btn btn-primary" disabled>
+        Pay Now
+    </button>
+
+    <p class="text-muted mt-2">
+        Online payment functionality will be implemented in a future phase.
+    </p>
+</div>

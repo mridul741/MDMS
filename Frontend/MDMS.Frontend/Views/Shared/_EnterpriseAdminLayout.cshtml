@@ -1,0 +1,77 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - MDMS Enterprise</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/MDMS.Frontend.styles.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar" id="sidebar">
+            <div class="brand">
+                <div class="brand-icon">M</div>
+                <div>
+                    <h4>MDMS</h4>
+                    <small>Meter Management</small>
+                </div>
+            </div>
+
+            <div class="sidebar-content">
+                <p class="sidebar-label">ENTERPRISE WORKSPACE</p>
+                <nav class="sidebar-nav">
+                    <a asp-controller="EnterpriseAdmin" asp-action="Dashboard" class="sidebar-link"><span>▦</span> Dashboard</a>
+                    <a asp-controller="EnterpriseAdmin" asp-action="Zones" class="sidebar-link"><span>◎</span> Zone Management</a>
+                    <a asp-controller="EnterpriseAdmin" asp-action="Meters" class="sidebar-link"><span>◷</span> Meter Management</a>
+                    <a asp-controller="EnterpriseAdmin" asp-action="Users" class="sidebar-link"><span>♙</span> User & Roles</a>
+                    <a asp-controller="EnterpriseAdmin" asp-action="Reports" class="sidebar-link"><span>▤</span> Reports</a>
+                    <a asp-controller="EnterpriseAdmin" asp-action="Alerts" class="sidebar-link"><span>♧</span> Alerts</a>
+                    <a asp-controller="EnterpriseAdmin" asp-action="AuditLogs" class="sidebar-link"><span>☷</span> Audit Logs</a>
+                </nav>
+
+                <p class="sidebar-label settings-label">PREFERENCES</p>
+                <nav class="sidebar-nav">
+                    <a asp-controller="EnterpriseAdmin" asp-action="Settings" class="sidebar-link"><span>⚙</span> Settings</a>
+                </nav>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="user-avatar">E</div>
+                <div>
+                    <strong>Enterprise Admin</strong>
+                    <small>Administrator</small>
+                </div>
+            </div>
+        </aside>
+
+        <div class="main-section">
+            <header class="topbar">
+                <button class="menu-button" id="menuButton" aria-label="Toggle navigation">☰</button>
+                <div class="topbar-title">
+                    <span>Meter Data Management System</span>
+                </div>
+                <div class="topbar-actions">
+                    <a asp-controller="EnterpriseAdmin" asp-action="Alerts" class="notification-button" aria-label="Alerts">♧</a>
+                    <a asp-controller="EnterpriseAdmin" asp-action="Settings" class="topbar-profile" aria-label="Settings">E</a>
+                </div>
+            </header>
+
+            <main class="page-content">
+                @RenderBody()
+            </main>
+
+            <footer class="app-footer">
+                © 2026 MDMS · Meter Data Management System
+            </footer>
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
