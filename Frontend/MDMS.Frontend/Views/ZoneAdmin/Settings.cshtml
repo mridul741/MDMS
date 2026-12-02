@@ -1,50 +1,53 @@
+@model MDMS.Frontend.Models.ZoneSettingDto?
 
 @{
     Layout = "~/Views/Shared/_ZoneAdminLayout.cshtml";
     ViewData["Title"] = "Zone Settings";
 }
 
+@if (ViewBag.ApiError != null)
+{
+    <div class="alert alert-danger" role="alert">@ViewBag.ApiError</div>
+}
+
 <div class="dashboard-header">
     <div>
-        <h2>Zone Settings</h2>
-        <p>View zone information and notification preferences.</p>
+        <h2>Zone Settings @(Model != null ? $"— {Model.ZoneName}" : "")</h2>
+        <p>Configured thresholds and notification channels (read-only in Phase 1).</p>
     </div>
 </div>
 
-<div class="dashboard-section">
-    <h4>Zone Information</h4>
-    <table class="table">
-        <tbody>
-            <tr><th>Zone ID</th><td>ZONE001</td></tr>
-            <tr><th>Zone Name</th><td>Zone 1</td></tr>
-            <tr><th>Assigned Administrator</th><td>Zone Admin</td></tr>
-            <tr><th>Region</th><td>Bengaluru</td></tr>
-            <tr><th>Status</th><td><span class="badge bg-success">Active</span></td></tr>
-        </tbody>
-    </table>
-</div>
-
-<div class="dashboard-section">
-    <h4>Notification Preferences</h4>
-
-    <form>
-        <div class="form-check mb-3">
-            <input class="form-check-input" type="checkbox" id="meterAlerts" checked disabled />
-            <label class="form-check-label" for="meterAlerts">Meter fault alerts</label>
+@if (Model != null)
+{
+    <div class="dashboard-section">
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label class="form-label">High Consumption Threshold (kWh)</label>
+                <input type="text" class="form-control" value="@Model.HighConsumptionThreshold" readonly />
+            </div>
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Low Consumption Threshold (kWh)</label>
+                <input type="text" class="form-control" value="@Model.LowConsumptionThreshold" readonly />
+            </div>
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Abnormal Reading Frequency (Hours)</label>
+                <input type="text" class="form-control" value="@Model.AbnormalReadingFrequencyHours" readonly />
+            </div>
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Inactive Meter Duration (Days)</label>
+                <input type="text" class="form-control" value="@Model.InactiveMeterDurationDays" readonly />
+            </div>
         </div>
 
+        <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" checked="@Model.EmailEnabled" disabled />
+            <label class="form-check-label">Email Alerts Enabled</label>
+        </div>
         <div class="form-check mb-3">
-            <input class="form-check-input" type="checkbox" id="consumptionAlerts" checked disabled />
-            <label class="form-check-label" for="consumptionAlerts">Unusual consumption alerts</label>
+            <input class="form-check-input" type="checkbox" checked="@Model.SmsEnabled" disabled />
+            <label class="form-check-label">SMS Alerts Enabled</label>
         </div>
 
-        <div class="form-check mb-3">
-            <input class="form-check-input" type="checkbox" id="billingAlerts" checked disabled />
-            <label class="form-check-label" for="billingAlerts">Billing alerts</label>
-        </div>
-
-        <button type="button" class="btn btn-primary" disabled>Save Preferences</button>
-    </form>
-</div>
-
-<p class="text-muted">These settings are display-only sample values for Phase 1.</p>
+        <button type="button" class="btn btn-primary" disabled>Save Settings (Phase 2)</button>
+    </div>
+}

@@ -54,6 +54,12 @@
                     <span>Meter Data Management System</span>
                 </div>
                 <div class="topbar-actions">
+                    <div class="btn-group btn-group-sm me-2" role="group" aria-label="Role switcher">
+                        <a asp-controller="EndUser" asp-action="Dashboard" class="btn btn-outline-secondary">End User</a>
+                        <a asp-controller="ZoneAdmin" asp-action="Dashboard" class="btn btn-outline-secondary">Zone Admin</a>
+                        <a asp-controller="EnterpriseAdmin" asp-action="Dashboard" class="btn btn-primary">Enterprise</a>
+                    </div>
+                    <button type="button" id="themeToggle" class="theme-toggle" aria-label="Toggle theme">☾</button>
                     <a asp-controller="EnterpriseAdmin" asp-action="Alerts" class="notification-button" aria-label="Alerts">♧</a>
                     <a asp-controller="EnterpriseAdmin" asp-action="Settings" class="topbar-profile" aria-label="Settings">E</a>
                 </div>

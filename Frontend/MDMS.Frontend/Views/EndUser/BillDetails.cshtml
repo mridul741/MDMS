@@ -1,139 +1,112 @@
+@model MDMS.Frontend.Models.BillDetailDto?
 
 @{
     ViewData["Title"] = "Bill Details";
 }
 
+@if (ViewBag.ApiError != null)
+{
+    <div class="alert alert-danger" role="alert">
+        @ViewBag.ApiError
+    </div>
+}
+
 <div class="dashboard-header">
     <div>
         <h2>Bill Details</h2>
-        <p>View the detailed breakdown of your electricity bill.</p>
+        <p>Detailed daily breakdown of your electricity bill.</p>
     </div>
-
-    <a asp-controller="EndUser"
-       asp-action="Bills"
-       class="btn btn-outline-primary">
-        Back to Bills
-    </a>
-</div>
-
-<div class="dashboard-section">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h4>November 2026 Bill</h4>
-        <span class="badge bg-warning text-dark">Pending</span>
-    </div>
-
-    <div class="stats-grid">
-        <div class="stat-card">
-            <div class="stat-label">Bill Number</div>
-            <div class="stat-value">BILL-2026-011</div>
-        </div>
-
-        <div class="stat-card">
-            <div class="stat-label">Bill Date</div>
-            <div class="stat-value">01 Dec 2026</div>
-        </div>
-
-        <div class="stat-card">
-            <div class="stat-label">Due Date</div>
-            <div class="stat-value">05 Dec 2026</div>
-        </div>
+    <div class="d-flex gap-2">
+        <button type="button" class="btn btn-outline-secondary" onclick="window.print()">Print</button>
+        <a asp-controller="EndUser" asp-action="Bills" class="btn btn-outline-primary">Back to Bills</a>
     </div>
 </div>
 
-<div class="dashboard-section">
-    <h4>Customer & Meter Information</h4>
+@if (Model == null)
+{
+    <div class="alert alert-info">Select a bill from Bills &amp; Payments to view its details.</div>
+}
+else
+{
+    var badgeClass = Model.Status switch
+    {
+        "Paid" => "bg-success",
+        "Overdue" => "bg-danger",
+        _ => "bg-warning text-dark"
+    };
 
-    <table class="table">
-        <tbody>
-            <tr>
-                <th>Customer Name</th>
-                <td>Sample Customer</td>
-            </tr>
-            <tr>
-                <th>Customer ID</th>
-                <td>CUST001</td>
-            </tr>
-            <tr>
-                <th>Meter Number</th>
-                <td>MTR001</td>
-            </tr>
-            <tr>
-                <th>Zone</th>
-                <td>Zone 1</td>
-            </tr>
-            <tr>
-                <th>Billing Period</th>
-                <td>01 Nov 2026 - 30 Nov 2026</td>
-            </tr>
-        </tbody>
-    </table>
-</div>
+    <div class="dashboard-section">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4>@Model.BillingMonth.ToString("MMMM yyyy") Bill</h4>
+            <span class="badge @badgeClass">@Model.Status</span>
+        </div>
 
-<div class="dashboard-section">
-    <h4>Consumption Details</h4>
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Bill ID</div>
+                <div class="stat-value">BILL-@Model.Id.ToString("D4")</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Total Amount</div>
+                <div class="stat-value">₹@Model.TotalAmount.ToString("N2")</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Due Date</div>
+                <div class="stat-value">@Model.DueDate.ToString("dd MMM yyyy")</div>
+            </div>
+        </div>
+    </div>
 
-    <table class="table">
-        <tbody>
-            <tr>
-                <th>Previous Meter Reading</th>
-                <td>12,450 kWh</td>
-            </tr>
-            <tr>
-                <th>Current Meter Reading</th>
-                <td>12,695.8 kWh</td>
-            </tr>
-            <tr>
-                <th>Total Consumption</th>
-                <td>245.8 kWh</td>
-            </tr>
-        </tbody>
-    </table>
-</div>
+    <div class="dashboard-section">
+        <h4>Customer & Meter Information</h4>
+        <table class="table">
+            <tbody>
+                <tr><th>Customer Name</th><td>@Model.CustomerName</td></tr>
+                <tr><th>Customer ID</th><td>CUST-@Model.CustomerId.ToString("D3")</td></tr>
+                <tr><th>Meter Number</th><td>@Model.MeterNumber</td></tr>
+                <tr><th>Zone</th><td>@Model.ZoneName</td></tr>
+                <tr><th>Paid On</th><td>@(Model.PaidOnDate?.ToString("dd MMM yyyy") ?? "Not paid yet")</td></tr>
+            </tbody>
+        </table>
+    </div>
 
-<div class="dashboard-section">
-    <h4>Bill Amount Breakdown</h4>
+    <div class="dashboard-section">
+        <h4>Daily Consumption & Cost Breakdown</h4>
+        @if (!Model.Days.Any())
+        {
+            <div class="alert alert-info mb-0">No daily breakdown entries recorded for this bill.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-sm align-middle">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Reading (kWh)</th>
+                            <th>Consumption (kWh)</th>
+                            <th>Cost (₹)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var day in Model.Days)
+                        {
+                            <tr>
+                                <td>@day.Date.ToString("dd MMM yyyy")</td>
+                                <td>@day.Reading.ToString("N2")</td>
+                                <td>@day.ConsumptionKwh.ToString("N2")</td>
+                                <td>₹@day.Cost.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
 
-    <table class="table">
-        <tbody>
-            <tr>
-                <th>Energy Charges</th>
-                <td>₹1,500.00</td>
-            </tr>
-            <tr>
-                <th>Fixed Charges</th>
-                <td>₹200.00</td>
-            </tr>
-            <tr>
-                <th>Taxes & Other Charges</th>
-                <td>₹150.00</td>
-            </tr>
-            <tr>
-                <th>Previous Balance</th>
-                <td>₹0.00</td>
-            </tr>
-            <tr>
-                <th><strong>Total Amount</strong></th>
-                <td><strong>₹1,850.00</strong></td>
-            </tr>
-        </tbody>
-    </table>
-</div>
-
-<div class="dashboard-section">
-    <h4>Payment Information</h4>
-
-    <p>
-        <strong>Payment Status:</strong>
-        <span class="badge bg-warning text-dark">Pending</span>
-    </p>
-
-    <p><strong>Payment Date:</strong> Not paid yet</p>
-
-    <button type="button" class="btn btn-primary" disabled>
-        Pay Now
-    </button>
-
-    <p class="text-muted mt-2">
-        Online payment functionality will be implemented in a future phase.
-    </p>
-</div>
+    <div class="dashboard-section d-flex flex-wrap gap-2 align-items-center">
+        <button type="button" class="btn btn-outline-secondary" disabled>Download PDF (Phase 2)</button>
+        <button type="button" class="btn btn-primary" disabled>Pay Now (Phase 3)</button>
+        <span class="text-muted ms-2">Read-only in Phase 1.</span>
+    </div>
+}

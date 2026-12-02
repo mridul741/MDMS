@@ -1,60 +1,106 @@
+@using System.Text.Json
+@model MDMS.Frontend.Models.MeterDetailDto?
 
 @{
     Layout = "~/Views/Shared/_ZoneAdminLayout.cshtml";
     ViewData["Title"] = "Meter Details";
 }
 
+@if (ViewBag.ApiError != null)
+{
+    <div class="alert alert-danger" role="alert">@ViewBag.ApiError</div>
+}
+
 <div class="dashboard-header">
     <div>
-        <h2>Meter Details</h2>
-        <p>Detailed information and reading history for MTR001.</p>
+        <h2>Meter Details @(Model != null ? $"— {Model.MeterNumber}" : "")</h2>
+        <p>Device metadata, usage trend, and recent readings.</p>
     </div>
-    <a asp-action="Meters" class="btn btn-outline-primary">Back to Meters</a>
+    <a asp-action="Meters" class="btn btn-sm btn-outline-primary">Back to Meters</a>
 </div>
 
-<div class="dashboard-section">
-    <h4>Meter Information</h4>
-    <table class="table">
-        <tbody>
-            <tr><th>Meter Number</th><td>MTR001</td></tr>
-            <tr><th>Customer</th><td>Ananya Rao</td></tr>
-            <tr><th>Customer ID</th><td>CUST001</td></tr>
-            <tr><th>Meter Type</th><td>Smart Meter</td></tr>
-            <tr><th>Zone</th><td>Zone 1</td></tr>
-            <tr><th>Installation Date</th><td>15 Jan 2025</td></tr>
-            <tr><th>Status</th><td><span class="badge bg-success">Active</span></td></tr>
-        </tbody>
-    </table>
-</div>
-
-<div class="dashboard-section">
-    <h4>Reading Summary</h4>
+@if (Model != null)
+{
     <div class="stats-grid">
         <div class="stat-card">
-            <div class="stat-label">Latest Reading</div>
-            <div class="stat-value">12,695.8 kWh</div>
+            <div class="stat-label">Owner</div>
+            <div class="stat-value" style="font-size: 1.2rem;">@Model.OwnerName</div>
+            <div class="stat-description">@Model.Address</div>
         </div>
         <div class="stat-card">
-            <div class="stat-label">Previous Reading</div>
-            <div class="stat-value">12,450 kWh</div>
+            <div class="stat-label">Status / Tariff</div>
+            <div class="stat-value" style="font-size: 1.2rem;">@Model.Status</div>
+            <div class="stat-description">@Model.TariffCategory</div>
         </div>
         <div class="stat-card">
-            <div class="stat-label">Consumption</div>
-            <div class="stat-value">245.8 kWh</div>
+            <div class="stat-label">Last Reading</div>
+            <div class="stat-value">@Model.LastReading.ToString("N2") kWh</div>
+            <div class="stat-description">Installed: @Model.InstalledDate.ToString("dd MMM yyyy")</div>
         </div>
     </div>
-</div>
 
-<div class="dashboard-section">
-    <h4>Reading History</h4>
-    <table class="table">
-        <thead><tr><th>Date</th><th>Reading</th><th>Consumption</th><th>Source</th></tr></thead>
-        <tbody>
-            <tr><td>30 Nov 2026</td><td>12,695.8</td><td>245.8 kWh</td><td>Smart Meter</td></tr>
-            <tr><td>31 Oct 2026</td><td>12,450.0</td><td>239.5 kWh</td><td>Smart Meter</td></tr>
-            <tr><td>30 Sep 2026</td><td>12,210.5</td><td>225.3 kWh</td><td>Smart Meter</td></tr>
-        </tbody>
-    </table>
-</div>
+    <div class="dashboard-section">
+        <h4>Usage Trend</h4>
+        <div style="height: 240px;">
+            <canvas id="meterDetailChart"></canvas>
+        </div>
+    </div>
 
-<p class="text-muted">Sample meter data. Meter updates and reading corrections are not enabled in Phase 1.</p>
+    <div class="dashboard-section">
+        <h4>Recent Readings</h4>
+        @if (!Model.RecentReadings.Any())
+        {
+            <div class="alert alert-info mb-0">No recent readings recorded.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-sm align-middle">
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Reading (kWh)</th>
+                            <th>Difference (kWh)</th>
+                            <th>Notes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model.RecentReadings)
+                        {
+                            <tr>
+                                <td>@r.Timestamp.ToLocalTime().ToString("dd MMM yyyy HH:mm")</td>
+                                <td>@r.ReadingValue.ToString("N2")</td>
+                                <td>@r.Difference.ToString("N2")</td>
+                                <td>@r.Notes</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+}
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script>
+        (() => {
+            const ctx = document.getElementById('meterDetailChart');
+            if (!ctx || typeof Chart === 'undefined') return;
+            const series = @Html.Raw(JsonSerializer.Serialize(Model?.UsageSeries ?? Array.Empty<MDMS.Frontend.Models.ChartPointDto>()));
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: series.map(x => x.Label ?? x.label),
+                    datasets: [{
+                        label: 'Reading / Usage (kWh)',
+                        data: series.map(x => x.Value ?? x.value),
+                        borderColor: '#0d6efd',
+                        tension: 0.3
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        })();
+    </script>
+}

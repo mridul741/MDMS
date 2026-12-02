@@ -1,41 +1,87 @@
+@using System.Text.Json
+@model MDMS.Frontend.Models.EnterpriseDashboardDto?
 
 @{
     ViewData["Title"] = "Enterprise Dashboard";
     Layout = "~/Views/Shared/_EnterpriseAdminLayout.cshtml";
 }
 
+@if (ViewBag.ApiError != null)
+{
+    <div class="alert alert-danger" role="alert">@ViewBag.ApiError</div>
+}
+
 <div class="page-header mb-4">
     <h2>Enterprise Dashboard</h2>
-    <p class="text-muted">Overview of the entire meter management system.</p>
+    <p class="text-muted">Overview of the entire meter management system across all zones.</p>
 </div>
 
-<div class="row g-3 mb-4">
-    <div class="col-md-3"><div class="card p-3 h-100"><p class="text-muted mb-1">Total Zones</p><h3>4</h3><span class="text-success">All registered</span></div></div>
-    <div class="col-md-3"><div class="card p-3 h-100"><p class="text-muted mb-1">Total Meters</p><h3>600</h3><span class="text-success">562 active</span></div></div>
-    <div class="col-md-3"><div class="card p-3 h-100"><p class="text-muted mb-1">Total Customers</p><h3>480</h3><span class="text-muted">Across all zones</span></div></div>
-    <div class="col-md-3"><div class="card p-3 h-100"><p class="text-muted mb-1">Open Alerts</p><h3>18</h3><span class="text-warning">Requires attention</span></div></div>
-</div>
-
-<div class="card p-4 mb-4">
-    <h5>Zone Overview</h5>
-    <div class="table-responsive">
-        <table class="table table-hover align-middle">
-            <thead><tr><th>Zone</th><th>Zone Admin</th><th>Meters</th><th>Customers</th><th>Status</th><th></th></tr></thead>
-            <tbody>
-                <tr><td>Zone 1</td><td>Ravi Kumar</td><td>150</td><td>120</td><td><span class="badge bg-success">Active</span></td><td><a asp-action="ZoneDetails" asp-route-id="1">View</a></td></tr>
-                <tr><td>Zone 2</td><td>Priya Sharma</td><td>150</td><td>120</td><td><span class="badge bg-success">Active</span></td><td><a asp-action="ZoneDetails" asp-route-id="2">View</a></td></tr>
-                <tr><td>Zone 3</td><td>Arun Das</td><td>150</td><td>120</td><td><span class="badge bg-success">Active</span></td><td><a asp-action="ZoneDetails" asp-route-id="3">View</a></td></tr>
-                <tr><td>Zone 4</td><td>Meera Nair</td><td>150</td><td>120</td><td><span class="badge bg-warning text-dark">Attention</span></td><td><a asp-action="ZoneDetails" asp-route-id="4">View</a></td></tr>
-            </tbody>
-        </table>
+@if (Model != null)
+{
+    <div class="row g-3 mb-4">
+        <div class="col-md-4"><div class="card p-3 h-100"><p class="text-muted mb-1">Total Zones</p><h3>@Model.TotalZones</h3><span class="text-success">All registered zones</span></div></div>
+        <div class="col-md-4"><div class="card p-3 h-100"><p class="text-muted mb-1">Total Meters</p><h3>@Model.TotalMeters</h3><span class="text-success">Across all zones</span></div></div>
+        <div class="col-md-4"><div class="card p-3 h-100"><p class="text-muted mb-1">Critical Alerts</p><h3>@Model.CriticalAlertsCount</h3><span class="text-danger">Requires attention</span></div></div>
     </div>
-</div>
 
-<div class="card p-4">
-    <h5>Recent System Activity</h5>
-    <ul class="mb-0">
-        <li class="mb-2">Zone 1 completed its latest meter synchronization.</li>
-        <li class="mb-2">A new alert was recorded in Zone 4.</li>
-        <li>Zone 2 reported its monthly consumption summary.</li>
-    </ul>
-</div>
+    <div class="card p-4 mb-4">
+        <h5 class="mb-3">Average Consumption per Zone (kWh)</h5>
+        <div style="height: 260px;">
+            <canvas id="enterpriseAvgConsumptionChart"></canvas>
+        </div>
+    </div>
+
+    <div class="card p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">Recent Critical Alerts</h5>
+            <a asp-action="Alerts" class="btn btn-sm btn-outline-primary">View All Alerts</a>
+        </div>
+        @if (!Model.RecentCriticalAlerts.Any())
+        {
+            <div class="alert alert-info mb-0">No critical alerts recorded.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead><tr><th>Title</th><th>Zone</th><th>Meter</th><th>Status</th><th>Timestamp</th></tr></thead>
+                    <tbody>
+                        @foreach (var a in Model.RecentCriticalAlerts)
+                        {
+                            <tr>
+                                <td><strong>@a.Title</strong><br /><small class="text-muted">@a.Message</small></td>
+                                <td>@a.ZoneName</td>
+                                <td>@(a.MeterNumber ?? "—")</td>
+                                <td><span class="badge bg-danger">@a.Status</span></td>
+                                <td>@a.Timestamp.ToLocalTime().ToString("dd MMM yyyy HH:mm")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+}
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script>
+        (() => {
+            const ctx = document.getElementById('enterpriseAvgConsumptionChart');
+            if (!ctx || typeof Chart === 'undefined') return;
+            const points = @Html.Raw(JsonSerializer.Serialize(Model?.AvgConsumptionPerZone ?? Array.Empty<MDMS.Frontend.Models.ChartPointDto>()));
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: points.map(x => x.Label ?? x.label),
+                    datasets: [{
+                        label: 'Avg Consumption (kWh)',
+                        data: points.map(x => x.Value ?? x.value),
+                        backgroundColor: 'rgba(13, 110, 253, 0.75)'
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        })();
+    </script>
+}

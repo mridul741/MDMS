@@ -1,28 +1,98 @@
+@using System.Text.Json
+@model MDMS.Frontend.Models.EnterpriseUsersResponseDto?
 
 @{
-    ViewData["Title"] = "User and Role Management";
+    ViewData["Title"] = "User & Role Management";
     Layout = "~/Views/Shared/_EnterpriseAdminLayout.cshtml";
+}
+
+@if (ViewBag.ApiError != null)
+{
+    <div class="alert alert-danger" role="alert">@ViewBag.ApiError</div>
 }
 
 <div class="page-header mb-4">
     <h2>User & Role Management</h2>
-    <p class="text-muted">View registered users and their assigned roles.</p>
+    <p class="text-muted">View system administrators and consumers across all zones.</p>
 </div>
 
-<div class="card p-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h5 class="mb-0">System Users</h5>
-        <button class="btn btn-primary" disabled title="Available in a future phase">Add User</button>
+@if (Model != null)
+{
+    <div class="row g-3 mb-4">
+        <div class="col-md-4"><div class="card p-3 h-100"><p class="text-muted mb-1">Active Users</p><h3>@Model.ActiveCount</h3></div></div>
+        <div class="col-md-4"><div class="card p-3 h-100"><p class="text-muted mb-1">Deactivated Users</p><h3>@Model.DeactivatedCount</h3></div></div>
+        <div class="col-md-4"><div class="card p-3 h-100"><p class="text-muted mb-1">User Status Distribution (@Model.SelectedYear)</p><div style="height: 110px;"><canvas id="enterpriseUsersDonut"></canvas></div></div></div>
     </div>
-    <div class="table-responsive">
-        <table class="table table-hover align-middle">
-            <thead><tr><th>User ID</th><th>Name</th><th>Email</th><th>Role</th><th>Assigned Zone</th><th>Status</th></tr></thead>
-            <tbody>
-                <tr><td>EA001</td><td>Admin User</td><td>admin@mdms.in</td><td>Enterprise Admin</td><td>All Zones</td><td><span class="badge bg-success">Active</span></td></tr>
-                <tr><td>ZA001</td><td>Ravi Kumar</td><td>ravi.kumar@mdms.in</td><td>Zone Admin</td><td>Zone 1</td><td><span class="badge bg-success">Active</span></td></tr>
-                <tr><td>ZA002</td><td>Priya Sharma</td><td>priya.sharma@mdms.in</td><td>Zone Admin</td><td>Zone 2</td><td><span class="badge bg-success">Active</span></td></tr>
-                <tr><td>CU001</td><td>Ananya Rao</td><td>ananya.rao@mdms.in</td><td>End User</td><td>Zone 1</td><td><span class="badge bg-success">Active</span></td></tr>
-            </tbody>
-        </table>
+
+    <div class="card p-4">
+        <ul class="nav nav-tabs mb-3" role="tablist">
+            <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-admins" type="button">Admins (@Model.Admins.Count)</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-consumers" type="button">Consumers (@Model.Consumers.Count)</button></li>
+        </ul>
+
+        <div class="tab-content">
+            <div class="tab-pane fade show active" id="tab-admins">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Zone</th><th>Status</th></tr></thead>
+                        <tbody>
+                            @foreach (var u in Model.Admins)
+                            {
+                                <tr>
+                                    <td>USR-@u.Id.ToString("D3")</td>
+                                    <td><strong>@u.Name</strong></td>
+                                    <td>@u.Email</td>
+                                    <td>@u.Role</td>
+                                    <td>@u.ZoneName</td>
+                                    <td><span class="badge @(u.Status == "Active" ? "bg-success" : "bg-secondary")">@u.Status</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="tab-consumers">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Zone</th><th>Status</th></tr></thead>
+                        <tbody>
+                            @foreach (var u in Model.Consumers)
+                            {
+                                <tr>
+                                    <td>USR-@u.Id.ToString("D3")</td>
+                                    <td><strong>@u.Name</strong></td>
+                                    <td>@u.Email</td>
+                                    <td>@u.Role</td>
+                                    <td>@u.ZoneName</td>
+                                    <td><span class="badge @(u.Status == "Active" ? "bg-success" : "bg-secondary")">@u.Status</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
     </div>
-</div>
+}
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script>
+        (() => {
+            const ctx = document.getElementById('enterpriseUsersDonut');
+            if (!ctx || typeof Chart === 'undefined') return;
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Active', 'Deactivated'],
+                    datasets: [{
+                        data: [@(Model?.ActiveCount ?? 0), @(Model?.DeactivatedCount ?? 0)],
+                        backgroundColor: ['#198754', '#6c757d']
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } }
+            });
+        })();
+    </script>
+}

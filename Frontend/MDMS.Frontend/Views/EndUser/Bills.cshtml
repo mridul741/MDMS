@@ -1,6 +1,16 @@
+@model MDMS.Frontend.Models.PagedResultDto<MDMS.Frontend.Models.BillSummaryDto>
 
 @{
     ViewData["Title"] = "Bills & Payments";
+    var selectedStatus = ViewBag.SelectedStatus as string;
+    var latestBill = Model.Items.FirstOrDefault();
+}
+
+@if (ViewBag.ApiError != null)
+{
+    <div class="alert alert-danger" role="alert">
+        @ViewBag.ApiError
+    </div>
 }
 
 <div class="dashboard-header">
@@ -10,99 +20,108 @@
     </div>
 </div>
 
-<div class="dashboard-section">
-    <h4>Current Bill</h4>
-
-    <div class="stats-grid">
-        <div class="stat-card">
-            <div class="stat-label">Bill Amount</div>
-            <div class="stat-value">₹1,850.00</div>
-            <div class="stat-description">November 2026</div>
-        </div>
-
-        <div class="stat-card">
-            <div class="stat-label">Due Date</div>
-            <div class="stat-value">05 Dec 2026</div>
-            <div class="stat-description">Payment deadline</div>
-        </div>
-
-        <div class="stat-card">
-            <div class="stat-label">Payment Status</div>
-            <div class="stat-value">Pending</div>
-            <div class="stat-description">Awaiting payment</div>
+@if (latestBill != null)
+{
+    <div class="dashboard-section">
+        <h4>Latest Bill</h4>
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Bill Amount</div>
+                <div class="stat-value">₹@latestBill.TotalAmount.ToString("N2")</div>
+                <div class="stat-description">@latestBill.BillingMonth.ToString("MMMM yyyy")</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Due Date</div>
+                <div class="stat-value">@latestBill.DueDate.ToString("dd MMM yyyy")</div>
+                <div class="stat-description">Meter @latestBill.MeterNumber</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Payment Status</div>
+                <div class="stat-value">@latestBill.Status</div>
+                <div class="stat-description">
+                    @(latestBill.PaidOnDate.HasValue ? $"Paid on {latestBill.PaidOnDate.Value:dd MMM yyyy}" : "Awaiting payment")
+                </div>
+            </div>
         </div>
     </div>
-</div>
+}
 
 <div class="dashboard-section">
-    <h4>Bill History</h4>
-
-    <div class="table-responsive">
-        <table class="table">
-            <thead>
-                <tr>
-                    <th>Bill Month</th>
-                    <th>Bill Date</th>
-                    <th>Due Date</th>
-                    <th>Amount</th>
-                    <th>Status</th>
-                    <th>Action</th>
-                </tr>
-            </thead>
-
-            <tbody>
-                <tr>
-                    <td>November 2026</td>
-                    <td>01 Dec 2026</td>
-                    <td>05 Dec 2026</td>
-                    <td>₹1,850.00</td>
-                    <td><span class="badge bg-warning text-dark">Pending</span></td>
-                    <td>
-                        <button class="btn btn-sm btn-primary" disabled>
-                            View Details
-                        </button>
-                    </td>
-                </tr>
-
-                <tr>
-                    <td>October 2026</td>
-                    <td>01 Nov 2026</td>
-                    <td>05 Nov 2026</td>
-                    <td>₹1,620.00</td>
-                    <td><span class="badge bg-success">Paid</span></td>
-                    <td>
-                        <button class="btn btn-sm btn-secondary" disabled>
-                            View Details
-                        </button>
-                    </td>
-                </tr>
-
-                <tr>
-                    <td>September 2026</td>
-                    <td>01 Oct 2026</td>
-                    <td>05 Oct 2026</td>
-                    <td>₹1,740.00</td>
-                    <td><span class="badge bg-success">Paid</span></td>
-                    <td>
-                        <button class="btn btn-sm btn-secondary" disabled>
-                            View Details
-                        </button>
-                    </td>
-                </tr>
-
-                <tr>
-                    <td>August 2026</td>
-                    <td>01 Sep 2026</td>
-                    <td>05 Sep 2026</td>
-                    <td>₹1,920.00</td>
-                    <td><span class="badge bg-danger">Overdue</span></td>
-                    <td>
-                        <button class="btn btn-sm btn-secondary" disabled>
-                            View Details
-                        </button>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <h4 class="mb-0">Bill History (@Model.TotalCount)</h4>
+        <form method="get" class="d-flex gap-2">
+            <select name="status" class="form-select form-select-sm" style="width: 160px;">
+                <option value="" selected="@(string.IsNullOrEmpty(selectedStatus))">All Statuses</option>
+                <option value="Paid" selected="@(selectedStatus == "Paid")">Paid</option>
+                <option value="Pending" selected="@(selectedStatus == "Pending")">Pending</option>
+                <option value="Overdue" selected="@(selectedStatus == "Overdue")">Overdue</option>
+            </select>
+            <button type="submit" class="btn btn-sm btn-outline-primary">Filter</button>
+        </form>
     </div>
+
+    @if (!Model.Items.Any())
+    {
+        <div class="alert alert-info mb-0">No bills matched the selected filter.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th>Bill Month</th>
+                        <th>Meter</th>
+                        <th>Due Date</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var bill in Model.Items)
+                    {
+                        var badgeClass = bill.Status switch
+                        {
+                            "Paid" => "bg-success",
+                            "Overdue" => "bg-danger",
+                            _ => "bg-warning text-dark"
+                        };
+                        <tr>
+                            <td>@bill.BillingMonth.ToString("MMMM yyyy")</td>
+                            <td>@bill.MeterNumber</td>
+                            <td>@bill.DueDate.ToString("dd MMM yyyy")</td>
+                            <td>₹@bill.TotalAmount.ToString("N2")</td>
+                            <td><span class="badge @badgeClass">@bill.Status</span></td>
+                            <td>
+                                <a asp-controller="EndUser"
+                                   asp-action="BillDetails"
+                                   asp-route-id="@bill.Id"
+                                   class="btn btn-sm btn-primary">
+                                    @(bill.Status == "Paid" ? "View" : "View / Pay")
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.TotalPages > 1)
+        {
+            <nav aria-label="Bills pagination" class="mt-3">
+                <ul class="pagination pagination-sm mb-0">
+                    @for (var p = 1; p <= Model.TotalPages; p++)
+                    {
+                        <li class="page-item @(p == Model.Page ? "active" : "")">
+                            <a class="page-link"
+                               asp-action="Bills"
+                               asp-route-status="@selectedStatus"
+                               asp-route-page="@p">@p</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        }
+    }
 </div>

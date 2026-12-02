@@ -1,28 +1,115 @@
+@using System.Text.Json
+@model MDMS.Frontend.Models.MetersListResponseDto?
 
 @{
     ViewData["Title"] = "Meter Management";
     Layout = "~/Views/Shared/_EnterpriseAdminLayout.cshtml";
+    var zones = ViewBag.Zones as IReadOnlyList<MDMS.Frontend.Models.ZoneSummaryDto> ?? Array.Empty<MDMS.Frontend.Models.ZoneSummaryDto>();
+    var selectedZoneId = ViewBag.ZoneId as int?;
+    var search = ViewBag.Search as string;
+    var status = ViewBag.Status as string;
+}
+
+@if (ViewBag.ApiError != null)
+{
+    <div class="alert alert-danger" role="alert">@ViewBag.ApiError</div>
 }
 
 <div class="page-header mb-4">
-    <h2>Meter Management</h2>
-    <p class="text-muted">Monitor meters across all zones.</p>
+    <h2>Enterprise Meter Management</h2>
+    <p class="text-muted">All smart meters across zones.</p>
 </div>
 
-<div class="card p-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h5 class="mb-0">All Meters</h5>
-        <button class="btn btn-primary" disabled title="Available in a future phase">Add Meter</button>
+@if (Model != null)
+{
+    <div class="card p-4 mb-4">
+        <h5 class="mb-3">Consumption by Zone (kWh)</h5>
+        <div style="height: 220px;">
+            <canvas id="enterpriseMeterZoneChart"></canvas>
+        </div>
     </div>
-    <div class="table-responsive">
-        <table class="table table-hover align-middle">
-            <thead><tr><th>Meter ID</th><th>Customer</th><th>Zone</th><th>Installation Date</th><th>Last Reading</th><th>Status</th></tr></thead>
-            <tbody>
-                <tr><td>MTR001</td><td>Ananya Rao</td><td>Zone 1</td><td>12 Jan 2025</td><td>245.8 kWh</td><td><span class="badge bg-success">Active</span></td></tr>
-                <tr><td>MTR002</td><td>Rahul Das</td><td>Zone 2</td><td>18 Feb 2025</td><td>198.2 kWh</td><td><span class="badge bg-success">Active</span></td></tr>
-                <tr><td>MTR003</td><td>Neha Singh</td><td>Zone 3</td><td>05 Mar 2025</td><td>0 kWh</td><td><span class="badge bg-danger">Inactive</span></td></tr>
-                <tr><td>MTR004</td><td>Vikram Nair</td><td>Zone 4</td><td>21 Apr 2025</td><td>310.5 kWh</td><td><span class="badge bg-success">Active</span></td></tr>
-            </tbody>
-        </table>
+
+    <div class="card p-4">
+        <form method="get" class="row g-2 mb-3">
+            <div class="col-md-4">
+                <input type="text" name="search" value="@search" class="form-control form-control-sm" placeholder="Search meter or owner..." />
+            </div>
+            <div class="col-md-3">
+                <select name="zoneId" class="form-select form-select-sm">
+                    <option value="">All Zones</option>
+                    @foreach (var z in zones)
+                    {
+                        <option value="@z.Id" selected="@(selectedZoneId == z.Id)">@z.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All Statuses</option>
+                    <option value="Active" selected="@(status == "Active")">Active</option>
+                    <option value="Inactive" selected="@(status == "Inactive")">Inactive</option>
+                    <option value="Deactivated" selected="@(status == "Deactivated")">Deactivated</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-sm btn-primary w-100">Filter</button>
+            </div>
+        </form>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead><tr><th>Meter ID</th><th>Zone</th><th>Owner</th><th>Tariff</th><th>Status</th><th>Last Reading</th></tr></thead>
+                <tbody>
+                    @foreach (var m in Model.Meters.Items)
+                    {
+                        <tr>
+                            <td><strong>@m.MeterNumber</strong></td>
+                            <td>@m.ZoneName</td>
+                            <td>@m.OwnerName</td>
+                            <td>@m.TariffCategory</td>
+                            <td><span class="badge @(m.Status == "Active" ? "bg-success" : "bg-secondary")">@m.Status</span></td>
+                            <td>@m.LastReading.ToString("N2") kWh</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.Meters.TotalPages > 1)
+        {
+            <nav class="mt-3">
+                <ul class="pagination pagination-sm mb-0">
+                    @for (var p = 1; p <= Model.Meters.TotalPages; p++)
+                    {
+                        <li class="page-item @(p == Model.Meters.Page ? "active" : "")">
+                            <a class="page-link" asp-action="Meters" asp-route-zoneId="@selectedZoneId" asp-route-search="@search" asp-route-status="@status" asp-route-page="@p">@p</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        }
     </div>
-</div>
+}
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script>
+        (() => {
+            const ctx = document.getElementById('enterpriseMeterZoneChart');
+            if (!ctx || typeof Chart === 'undefined') return;
+            const points = @Html.Raw(JsonSerializer.Serialize(Model?.ConsumptionByZone ?? Array.Empty<MDMS.Frontend.Models.ChartPointDto>()));
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: points.map(x => x.Label ?? x.label),
+                    datasets: [{
+                        label: 'Total Reading / Consumption (kWh)',
+                        data: points.map(x => x.Value ?? x.value),
+                        backgroundColor: 'rgba(25, 135, 84, 0.7)'
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        })();
+    </script>
+}

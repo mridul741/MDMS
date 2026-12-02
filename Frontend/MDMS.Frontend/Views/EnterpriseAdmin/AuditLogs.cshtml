@@ -1,26 +1,82 @@
+@model MDMS.Frontend.Models.PagedResultDto<MDMS.Frontend.Models.AuditLogDto>
 
 @{
     ViewData["Title"] = "Audit Logs";
     Layout = "~/Views/Shared/_EnterpriseAdminLayout.cshtml";
+    var userFilter = ViewBag.UserFilter as string;
+    var status = ViewBag.Status as string;
+}
+
+@if (ViewBag.ApiError != null)
+{
+    <div class="alert alert-danger" role="alert">@ViewBag.ApiError</div>
 }
 
 <div class="page-header mb-4">
-    <h2>Audit Logs</h2>
-    <p class="text-muted">Review recorded activities across the MDMS platform.</p>
+    <h2>Audit Logs (@Model.TotalCount)</h2>
+    <p class="text-muted">Security and operational audit trail.</p>
 </div>
 
 <div class="card p-4">
-    <h5 class="mb-3">Recent System Activities</h5>
-    <div class="table-responsive">
-        <table class="table table-hover align-middle">
-            <thead><tr><th>Log ID</th><th>User</th><th>Role</th><th>Activity</th><th>Module</th><th>Timestamp</th></tr></thead>
-            <tbody>
-                <tr><td>LOG001</td><td>Admin User</td><td>Enterprise Admin</td><td>Viewed zone summary</td><td>Zones</td><td>02 Dec 2026 09:15</td></tr>
-                <tr><td>LOG002</td><td>Ravi Kumar</td><td>Zone Admin</td><td>Viewed meter details</td><td>Meters</td><td>02 Dec 2026 09:05</td></tr>
-                <tr><td>LOG003</td><td>Priya Sharma</td><td>Zone Admin</td><td>Reviewed alert</td><td>Alerts</td><td>01 Dec 2026 16:40</td></tr>
-                <tr><td>LOG004</td><td>Admin User</td><td>Enterprise Admin</td><td>Viewed user list</td><td>Users</td><td>01 Dec 2026 15:20</td></tr>
-            </tbody>
-        </table>
-    </div>
-    <small class="text-muted">These are sample audit entries for the frontend preview.</small>
+    <form method="get" class="row g-2 mb-3">
+        <div class="col-md-3">
+            <input type="text" name="user" value="@userFilter" class="form-control form-control-sm" placeholder="Filter by user..." />
+        </div>
+        <div class="col-md-2">
+            <select name="status" class="form-select form-select-sm">
+                <option value="">All Statuses</option>
+                <option value="Success" selected="@(status == "Success")">Success</option>
+                <option value="Failed" selected="@(status == "Failed")">Failed</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <input type="date" name="fromDate" value="@ViewBag.FromDate" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2">
+            <input type="date" name="toDate" value="@ViewBag.ToDate" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-3">
+            <button type="submit" class="btn btn-sm btn-primary w-100">Filter</button>
+        </div>
+    </form>
+
+    @if (!Model.Items.Any())
+    {
+        <div class="alert alert-info mb-0">No audit logs found.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th>Log ID</th><th>Timestamp</th><th>User</th><th>Action</th><th>Resource</th><th>Status</th></tr></thead>
+                <tbody>
+                    @foreach (var log in Model.Items)
+                    {
+                        <tr>
+                            <td><code>@log.LogCode</code></td>
+                            <td>@log.Timestamp.ToLocalTime().ToString("dd MMM yyyy HH:mm")</td>
+                            <td>@log.UserName</td>
+                            <td>@log.Action</td>
+                            <td>@log.Resource</td>
+                            <td><span class="badge @(log.Status == "Success" ? "bg-success" : "bg-danger")">@log.Status</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="mt-3">
+                <ul class="pagination pagination-sm mb-0">
+                    @for (var p = 1; p <= Model.TotalPages; p++)
+                    {
+                        <li class="page-item @(p == Model.Page ? "active" : "")">
+                            <a class="page-link" asp-action="AuditLogs" asp-route-user="@userFilter" asp-route-status="@status" asp-route-page="@p">@p</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        }
+    }
 </div>

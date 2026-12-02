@@ -1,51 +1,75 @@
+@model MDMS.Frontend.Models.CustomerDetailDto?
 
 @{
     Layout = "~/Views/Shared/_ZoneAdminLayout.cshtml";
     ViewData["Title"] = "Customer Details";
 }
 
+@if (ViewBag.ApiError != null)
+{
+    <div class="alert alert-danger" role="alert">@ViewBag.ApiError</div>
+}
+
 <div class="dashboard-header">
     <div>
-        <h2>Customer Details</h2>
-        <p>Customer account and meter information.</p>
+        <h2>Customer Details @(Model != null ? $"— {Model.Name}" : "")</h2>
+        <p>Customer profile and associated meters.</p>
     </div>
-    <a asp-action="Users" class="btn btn-outline-primary">Back to Customers</a>
+    <a asp-action="Users" class="btn btn-sm btn-outline-primary">Back to Users</a>
 </div>
 
-<div class="dashboard-section">
-    <h4>Personal Information</h4>
-    <table class="table">
-        <tbody>
-            <tr><th>Customer ID</th><td>CUST001</td></tr>
-            <tr><th>Customer Name</th><td>Ananya Rao</td></tr>
-            <tr><th>Email</th><td>ananya@example.com</td></tr>
-            <tr><th>Phone</th><td>+91 9876543210</td></tr>
-            <tr><th>Address</th><td>Bengaluru, Karnataka</td></tr>
-            <tr><th>Zone</th><td>Zone 1</td></tr>
-            <tr><th>Account Status</th><td><span class="badge bg-success">Active</span></td></tr>
-        </tbody>
-    </table>
-</div>
-
-<div class="dashboard-section">
-    <h4>Connection Details</h4>
-    <table class="table">
-        <tbody>
-            <tr><th>Account Number</th><td>ACC001234</td></tr>
-            <tr><th>Meter Number</th><td>MTR001</td></tr>
-            <tr><th>Connection Type</th><td>Residential</td></tr>
-            <tr><th>Installation Date</th><td>15 Jan 2025</td></tr>
-        </tbody>
-    </table>
-</div>
-
-<div class="dashboard-section">
-    <h4>Billing Summary</h4>
+@if (Model != null)
+{
     <div class="stats-grid">
-        <div class="stat-card"><div class="stat-label">Current Bill</div><div class="stat-value">₹1,850</div></div>
-        <div class="stat-card"><div class="stat-label">Outstanding Balance</div><div class="stat-value">₹1,850</div></div>
-        <div class="stat-card"><div class="stat-label">Last Payment</div><div class="stat-value">₹1,620</div></div>
+        <div class="stat-card">
+            <div class="stat-label">Email</div>
+            <div class="stat-value" style="font-size: 1.1rem;">@Model.Email</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Phone</div>
+            <div class="stat-value" style="font-size: 1.1rem;">@Model.Phone</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Zone / Status</div>
+            <div class="stat-value" style="font-size: 1.1rem;">@Model.ZoneName (@Model.Status)</div>
+        </div>
     </div>
-</div>
 
-<p class="text-muted">Customer information is sample data and is displayed for Phase 1 demonstration.</p>
+    <div class="dashboard-section">
+        <h4>Associated Meters (@Model.Meters.Count)</h4>
+        @if (!Model.Meters.Any())
+        {
+            <div class="alert alert-info mb-0">No meters assigned to this customer.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Meter Number</th>
+                            <th>Tariff</th>
+                            <th>Status</th>
+                            <th>Last Reading (kWh)</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var m in Model.Meters)
+                        {
+                            <tr>
+                                <td><strong>@m.MeterNumber</strong></td>
+                                <td>@m.TariffCategory</td>
+                                <td><span class="badge @(m.Status == "Active" ? "bg-success" : "bg-secondary")">@m.Status</span></td>
+                                <td>@m.LastReading.ToString("N2")</td>
+                                <td>
+                                    <a asp-action="MeterDetails" asp-route-id="@m.Id" class="btn btn-sm btn-outline-primary">View Meter</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+}

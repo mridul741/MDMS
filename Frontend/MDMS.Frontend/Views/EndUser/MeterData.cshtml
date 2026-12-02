@@ -1,137 +1,126 @@
+@using System.Text.Json
+@model MDMS.Frontend.Models.MeterReadingsResponseDto?
 
 @{
     ViewData["Title"] = "Meter Data";
+    var range = (ViewBag.Range as string) ?? Model?.Range ?? "Week";
+}
+
+@if (ViewBag.ApiError != null)
+{
+    <div class="alert alert-danger" role="alert">
+        @ViewBag.ApiError
+    </div>
 }
 
 <div class="dashboard-header">
     <div>
-        <h2>Meter Data</h2>
-        <p>Monitor your electricity meter readings and consumption history.</p>
+        <h2>Meter Data @(Model != null ? $"— {Model.MeterNumber}" : "")</h2>
+        <p>Monitor your electricity meter readings and compare current vs. previous periods.</p>
     </div>
 </div>
 
-<div class="dashboard-section">
-    <h4>Meter Information</h4>
-
-    <div class="stats-grid">
-        <div class="stat-card">
-            <div class="stat-label">Meter Number</div>
-            <div class="stat-value">MTR001</div>
-        </div>
-
-        <div class="stat-card">
-            <div class="stat-label">Meter Type</div>
-            <div class="stat-value">Smart Meter</div>
-        </div>
-
-        <div class="stat-card">
-            <div class="stat-label">Meter Status</div>
-            <div class="stat-value">
-                <span class="badge bg-success">Active</span>
+@if (Model != null)
+{
+    <div class="dashboard-section">
+        <form method="get" class="row g-2 align-items-end mb-3">
+            <input type="hidden" name="meterId" value="@Model.MeterId" />
+            <div class="col-md-3">
+                <label class="form-label">Range</label>
+                <select name="range" class="form-select form-select-sm">
+                    <option value="Day" selected="@(range == "Day")">Day</option>
+                    <option value="Week" selected="@(range == "Week")">Week</option>
+                    <option value="Month" selected="@(range == "Month")">Month</option>
+                </select>
             </div>
-        </div>
+            <div class="col-md-3">
+                <label class="form-label">Start Date</label>
+                <input type="date" name="startDate" value="@ViewBag.StartDate" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">End Date</label>
+                <input type="date" name="endDate" value="@ViewBag.EndDate" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-sm btn-primary w-100">Apply</button>
+            </div>
+        </form>
 
-        <div class="stat-card">
-            <div class="stat-label">Installation Date</div>
-            <div class="stat-value">15 Jan 2025</div>
-        </div>
-    </div>
-</div>
-
-<div class="dashboard-section">
-    <h4>Current Meter Reading</h4>
-
-    <div class="stats-grid">
-        <div class="stat-card">
-            <div class="stat-label">Latest Reading</div>
-            <div class="stat-value">12,695.8 kWh</div>
-            <div class="stat-description">Recorded on 30 Nov 2026</div>
-        </div>
-
-        <div class="stat-card">
-            <div class="stat-label">Previous Reading</div>
-            <div class="stat-value">12,450.0 kWh</div>
-            <div class="stat-description">Recorded on 31 Oct 2026</div>
-        </div>
-
-        <div class="stat-card">
-            <div class="stat-label">Monthly Consumption</div>
-            <div class="stat-value">245.8 kWh</div>
-            <div class="stat-description">November 2026</div>
+        <div style="height: 280px;">
+            <canvas id="meterComparisonChart"></canvas>
         </div>
     </div>
-</div>
 
-<div class="dashboard-section">
-    <h4>Meter Reading History</h4>
-
-    <div class="table-responsive">
-        <table class="table">
-            <thead>
-                <tr>
-                    <th>Reading Date</th>
-                    <th>Reading (kWh)</th>
-                    <th>Previous Reading (kWh)</th>
-                    <th>Consumption (kWh)</th>
-                    <th>Reading Type</th>
-                </tr>
-            </thead>
-
-            <tbody>
-                <tr>
-                    <td>30 Nov 2026</td>
-                    <td>12,695.8</td>
-                    <td>12,450.0</td>
-                    <td>245.8</td>
-                    <td>Smart Meter</td>
-                </tr>
-
-                <tr>
-                    <td>31 Oct 2026</td>
-                    <td>12,450.0</td>
-                    <td>12,210.5</td>
-                    <td>239.5</td>
-                    <td>Smart Meter</td>
-                </tr>
-
-                <tr>
-                    <td>30 Sep 2026</td>
-                    <td>12,210.5</td>
-                    <td>11,985.2</td>
-                    <td>225.3</td>
-                    <td>Smart Meter</td>
-                </tr>
-
-                <tr>
-                    <td>31 Aug 2026</td>
-                    <td>11,985.2</td>
-                    <td>11,760.0</td>
-                    <td>225.2</td>
-                    <td>Smart Meter</td>
-                </tr>
-
-                <tr>
-                    <td>31 Jul 2026</td>
-                    <td>11,760.0</td>
-                    <td>11,520.4</td>
-                    <td>239.6</td>
-                    <td>Smart Meter</td>
-                </tr>
-            </tbody>
-        </table>
+    <div class="dashboard-section">
+        <h4>Meter Readings (@Model.Readings.Count)</h4>
+        @if (!Model.Readings.Any())
+        {
+            <div class="alert alert-info mb-0">No readings found for the selected range.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-sm align-middle">
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Reading (kWh)</th>
+                            <th>Difference (kWh)</th>
+                            <th>Notes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Model.Readings)
+                        {
+                            <tr>
+                                <td>@row.Timestamp.ToLocalTime().ToString("dd MMM yyyy HH:mm")</td>
+                                <td>@row.ReadingValue.ToString("N2")</td>
+                                <td>@row.Difference.ToString("N2")</td>
+                                <td>@row.Notes</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
     </div>
-</div>
+}
 
-<div class="dashboard-section">
-    <h4>Reading Information</h4>
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script>
+        (() => {
+            const ctx = document.getElementById('meterComparisonChart');
+            if (!ctx || typeof Chart === 'undefined') return;
 
-    <p>
-        Meter readings and consumption records displayed here are sample
-        data for the Phase 1 frontend.
-    </p>
+            const currentSeries = @Html.Raw(JsonSerializer.Serialize(Model?.CurrentPeriodSeries ?? Array.Empty<MDMS.Frontend.Models.ChartPointDto>()));
+            const previousSeries = @Html.Raw(JsonSerializer.Serialize(Model?.PreviousPeriodSeries ?? Array.Empty<MDMS.Frontend.Models.ChartPointDto>()));
 
-    <p class="text-muted">
-        Live meter readings and automatic data synchronization are not
-        included in this phase.
-    </p>
-</div>
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: currentSeries.map(x => x.Label ?? x.label),
+                    datasets: [
+                        {
+                            label: 'Current Period (kWh)',
+                            data: currentSeries.map(x => x.Value ?? x.value),
+                            borderColor: '#0d6efd',
+                            tension: 0.3
+                        },
+                        {
+                            label: 'Previous Period (kWh)',
+                            data: previousSeries.map(x => x.Value ?? x.value),
+                            borderColor: '#6c757d',
+                            borderDash: [5, 5],
+                            tension: 0.3
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+        })();
+    </script>
+}

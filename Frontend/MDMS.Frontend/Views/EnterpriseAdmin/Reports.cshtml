@@ -1,36 +1,75 @@
+@using System.Text.Json
+@model MDMS.Frontend.Models.EnterpriseDashboardDto?
 
 @{
     ViewData["Title"] = "Enterprise Reports";
     Layout = "~/Views/Shared/_EnterpriseAdminLayout.cshtml";
+    var zones = ViewBag.Zones as IReadOnlyList<MDMS.Frontend.Models.ZoneSummaryDto> ?? Array.Empty<MDMS.Frontend.Models.ZoneSummaryDto>();
 }
 
-<div class="page-header mb-4">
-    <h2>Enterprise Reports</h2>
-    <p class="text-muted">Review system-wide operational summaries.</p>
+@if (ViewBag.ApiError != null)
+{
+    <div class="alert alert-danger" role="alert">@ViewBag.ApiError</div>
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2>Enterprise Reports & Analytics</h2>
+        <p class="text-muted mb-0">Compare consumption and meter distribution across zones.</p>
+    </div>
+    <button type="button" class="btn btn-sm btn-primary" onclick="window.print()">Print Report</button>
 </div>
 
-<div class="card p-4 mb-4">
-    <h5>Report Filters</h5>
-    <div class="row g-3">
-        <div class="col-md-4">
-            <label class="form-label">Zone</label>
-            <select class="form-select" disabled><option>All Zones</option><option>Zone 1</option></select>
-        </div>
-        <div class="col-md-4">
-            <label class="form-label">Report Type</label>
-            <select class="form-select" disabled><option>Consumption Summary</option><option>Meter Status</option></select>
-        </div>
-        <div class="col-md-4">
-            <label class="form-label">Period</label>
-            <select class="form-select" disabled><option>Current Month</option><option>Previous Month</option></select>
+@if (Model != null)
+{
+    <div class="card p-4 mb-4">
+        <h5 class="mb-3">Zone Consumption Comparison (kWh)</h5>
+        <div style="height: 280px;">
+            <canvas id="enterpriseReportChart"></canvas>
         </div>
     </div>
-    <button class="btn btn-primary mt-3" disabled>Generate Report</button>
-    <small class="text-muted d-block mt-2">Report generation will be connected in a future phase.</small>
-</div>
 
-<div class="row g-3">
-    <div class="col-md-4"><div class="card p-3"><p class="text-muted mb-1">Total Consumption</p><h3>48,250 kWh</h3></div></div>
-    <div class="col-md-4"><div class="card p-3"><p class="text-muted mb-1">Active Meters</p><h3>562</h3></div></div>
-    <div class="col-md-4"><div class="card p-3"><p class="text-muted mb-1">Pending Alerts</p><h3>18</h3></div></div>
-</div>
+    <div class="card p-4">
+        <h5 class="mb-3">Zone Summary</h5>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th>Code</th><th>Zone</th><th>Admin</th><th>Meters</th><th>Status</th></tr></thead>
+                <tbody>
+                    @foreach (var z in zones)
+                    {
+                        <tr>
+                            <td>@z.Code</td>
+                            <td>@z.Name</td>
+                            <td>@z.AssignedAdminName</td>
+                            <td>@z.TotalMeters</td>
+                            <td>@z.Status</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script>
+        (() => {
+            const ctx = document.getElementById('enterpriseReportChart');
+            if (!ctx || typeof Chart === 'undefined') return;
+            const points = @Html.Raw(JsonSerializer.Serialize(Model?.AvgConsumptionPerZone ?? Array.Empty<MDMS.Frontend.Models.ChartPointDto>()));
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: points.map(x => x.Label ?? x.label),
+                    datasets: [{
+                        label: 'Average Consumption (kWh)',
+                        data: points.map(x => x.Value ?? x.value),
+                        backgroundColor: 'rgba(13, 110, 253, 0.75)'
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        })();
+    </script>
+}

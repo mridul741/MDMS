@@ -1,7 +1,16 @@
+using MDMS.Frontend.Services.ApiClient;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+
+var backendBaseUrl = builder.Configuration["BackendApi:BaseUrl"] ?? "http://localhost:5010/";
+builder.Services.AddHttpClient<IMdmsApiClient, MdmsApiClient>(client =>
+{
+    client.BaseAddress = new Uri(backendBaseUrl);
+    client.Timeout = TimeSpan.FromSeconds(15);
+});
 
 var app = builder.Build();
 
@@ -24,6 +33,5 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
-
 
 app.Run();

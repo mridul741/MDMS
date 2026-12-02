@@ -1,6 +1,14 @@
+@model MDMS.Frontend.Models.UserProfileDto?
 
 @{
     ViewData["Title"] = "Profile & Settings";
+}
+
+@if (ViewBag.ApiError != null)
+{
+    <div class="alert alert-danger" role="alert">
+        @ViewBag.ApiError
+    </div>
 }
 
 <div class="dashboard-header">
@@ -10,171 +18,73 @@
     </div>
 </div>
 
-<div class="dashboard-section">
-    <h4>Profile Information</h4>
+@if (Model != null)
+{
+    <div class="dashboard-section">
+        <ul class="nav nav-tabs mb-3" id="profileTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="tab-profile" data-bs-toggle="tab" data-bs-target="#pane-profile" type="button" role="tab">Profile</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-security" data-bs-toggle="tab" data-bs-target="#pane-security" type="button" role="tab">Security</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-notifications" data-bs-toggle="tab" data-bs-target="#pane-notifications" type="button" role="tab">Notifications</button>
+            </li>
+        </ul>
 
-    <div class="stats-grid">
-        <div class="stat-card">
-            <div class="stat-label">Customer Name</div>
-            <div class="stat-value">Ananya Rao</div>
-        </div>
+        <div class="tab-content">
+            <div class="tab-pane fade show active" id="pane-profile" role="tabpanel">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Full Name</label>
+                        <input type="text" class="form-control" value="@Model.Name" readonly />
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Email Address</label>
+                        <input type="email" class="form-control" value="@Model.Email" readonly />
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Phone Number</label>
+                        <input type="tel" class="form-control" value="@Model.Phone" readonly />
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Role / Zone</label>
+                        <input type="text" class="form-control" value="@Model.Role @(Model.ZoneName != null ? $"({Model.ZoneName})" : "")" readonly />
+                    </div>
+                </div>
+                <button type="button" class="btn btn-primary" disabled>Save Profile (Phase 2)</button>
+            </div>
 
-        <div class="stat-card">
-            <div class="stat-label">Customer ID</div>
-            <div class="stat-value">CUST001</div>
-        </div>
+            <div class="tab-pane fade" id="pane-security" role="tabpanel">
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Current Password</label>
+                        <input type="password" class="form-control" placeholder="••••••••" />
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">New Password</label>
+                        <input type="password" class="form-control" placeholder="••••••••" />
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Confirm Password</label>
+                        <input type="password" class="form-control" placeholder="••••••••" />
+                    </div>
+                </div>
+                <button type="button" class="btn btn-primary" disabled>Update Password (Phase 2)</button>
+            </div>
 
-        <div class="stat-card">
-            <div class="stat-label">Account Status</div>
-            <div class="stat-value">
-                <span class="badge bg-success">Active</span>
+            <div class="tab-pane fade" id="pane-notifications" role="tabpanel">
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" id="emailAlerts" checked="@Model.EmailNotificationsEnabled" disabled />
+                    <label class="form-check-label" for="emailAlerts">Receive email notifications</label>
+                </div>
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" id="smsAlerts" checked="@Model.SmsNotificationsEnabled" disabled />
+                    <label class="form-check-label" for="smsAlerts">Receive SMS notifications</label>
+                </div>
+                <button type="button" class="btn btn-primary" disabled>Save Preferences (Phase 2)</button>
             </div>
         </div>
     </div>
-
-    <form>
-        <div class="row">
-            <div class="col-md-6 mb-3">
-                <label for="fullName" class="form-label">Full Name</label>
-                <input type="text"
-                       class="form-control"
-                       id="fullName"
-                       value="Ananya Rao"
-                       readonly />
-            </div>
-
-            <div class="col-md-6 mb-3">
-                <label for="customerId" class="form-label">Customer ID</label>
-                <input type="text"
-                       class="form-control"
-                       id="customerId"
-                       value="CUST001"
-                       readonly />
-            </div>
-
-            <div class="col-md-6 mb-3">
-                <label for="email" class="form-label">Email Address</label>
-                <input type="email"
-                       class="form-control"
-                       id="email"
-                       value="ananya.rao@example.com"
-                       readonly />
-            </div>
-
-            <div class="col-md-6 mb-3">
-                <label for="phone" class="form-label">Phone Number</label>
-                <input type="tel"
-                       class="form-control"
-                       id="phone"
-                       value="+91 9876543210"
-                       readonly />
-            </div>
-
-            <div class="col-md-6 mb-3">
-                <label for="address" class="form-label">Address</label>
-                <input type="text"
-                       class="form-control"
-                       id="address"
-                       value="Bengaluru, Karnataka"
-                       readonly />
-            </div>
-
-            <div class="col-md-6 mb-3">
-                <label for="zone" class="form-label">Assigned Zone</label>
-                <input type="text"
-                       class="form-control"
-                       id="zone"
-                       value="Zone 1"
-                       readonly />
-            </div>
-        </div>
-
-        <button type="button" class="btn btn-primary" disabled>
-            Edit Profile
-        </button>
-    </form>
-</div>
-
-<div class="dashboard-section">
-    <h4>Account Information</h4>
-
-    <table class="table">
-        <tbody>
-            <tr>
-                <th>Account Number</th>
-                <td>ACC001234</td>
-            </tr>
-
-            <tr>
-                <th>Meter Number</th>
-                <td>MTR001</td>
-            </tr>
-
-            <tr>
-                <th>Connection Type</th>
-                <td>Residential</td>
-            </tr>
-
-            <tr>
-                <th>Account Created</th>
-                <td>15 Jan 2025</td>
-            </tr>
-
-            <tr>
-                <th>Account Status</th>
-                <td><span class="badge bg-success">Active</span></td>
-            </tr>
-        </tbody>
-    </table>
-</div>
-
-<div class="dashboard-section">
-    <h4>Notification Settings</h4>
-
-    <form>
-        <div class="form-check mb-3">
-            <input class="form-check-input"
-                   type="checkbox"
-                   id="emailAlerts"
-                   checked
-                   disabled />
-
-            <label class="form-check-label" for="emailAlerts">
-                Receive email notifications
-            </label>
-        </div>
-
-        <div class="form-check mb-3">
-            <input class="form-check-input"
-                   type="checkbox"
-                   id="smsAlerts"
-                   checked
-                   disabled />
-
-            <label class="form-check-label" for="smsAlerts">
-                Receive SMS notifications
-            </label>
-        </div>
-
-        <div class="form-check mb-3">
-            <input class="form-check-input"
-                   type="checkbox"
-                   id="billReminders"
-                   checked
-                   disabled />
-
-            <label class="form-check-label" for="billReminders">
-                Receive bill payment reminders
-            </label>
-        </div>
-
-        <button type="button" class="btn btn-primary" disabled>
-            Save Settings
-        </button>
-    </form>
-</div>
-
-<p class="text-muted">
-    Profile information and settings are sample display data.
-    Editing and saving account information will be implemented in a future phase.
-</p>
+}
