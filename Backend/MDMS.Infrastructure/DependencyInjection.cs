@@ -21,6 +21,8 @@ public static class DependencyInjection
             options.UseNpgsql(connectionString));
 
         services.AddScoped<IEndUserReadService, EndUserReadService>();
+        services.AddScoped<IZoneAdminReadService, ZoneAdminReadService>();
+        services.AddScoped<IEnterpriseAdminReadService, EnterpriseAdminReadService>();
 
         return services;
     }
