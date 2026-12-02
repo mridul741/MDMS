@@ -1,75 +1,143 @@
-
+@using System.Text.Json
 @model MDMS.Frontend.ViewModels.EndUserDashboardViewModel
 
 @{
     ViewData["Title"] = "End User Dashboard";
 }
 
+@if (ViewBag.ApiError != null)
+{
+    <div class="alert alert-danger" role="alert">
+        @ViewBag.ApiError
+    </div>
+}
+
 <div class="dashboard-header">
     <div>
-        <h2>Welcome, @(Model?.CustomerName ?? "Customer")!</h2>
+        <h2>Welcome, @(string.IsNullOrWhiteSpace(Model.CustomerName) ? "Customer" : Model.CustomerName)!</h2>
         <p>Here's an overview of your electricity consumption and account.</p>
     </div>
     <span class="dashboard-date">@DateTime.Now.ToString("dd MMM yyyy")</span>
 </div>
 
 <div class="dashboard-info">
-    <span>Zone: @(Model?.ZoneName ?? "—")</span>
-    <span>Meter: @(Model?.MeterNumber ?? "—")</span>
-    <span>Last synced: @(Model?.LastSyncedAt?.ToString("dd MMM yyyy, hh:mm tt") ?? "—")</span>
+    <span>Zone: @(string.IsNullOrWhiteSpace(Model.ZoneName) ? "—" : Model.ZoneName)</span>
+    <span>Meter: @(string.IsNullOrWhiteSpace(Model.MeterNumber) ? "—" : Model.MeterNumber)</span>
+    <span>Last synced: @(Model.LastSyncedAt?.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt") ?? "—")</span>
 </div>
 
 <div class="stats-grid">
     <div class="stat-card">
         <div class="stat-label">Current Consumption</div>
-        <div class="stat-value">
-            @(Model == null ? "—" : $"{Model.CurrentConsumption:N1} kWh")
-        </div>
+        <div class="stat-value">@($"{Model.CurrentConsumption:N1} kWh")</div>
         <div class="stat-description">Current billing period</div>
     </div>
 
     <div class="stat-card">
         <div class="stat-label">Current Month Bill</div>
-        <div class="stat-value">
-            @(Model == null ? "—" : $"₹{Model.CurrentMonthBill:N2}")
-        </div>
+        <div class="stat-value">@($"₹{Model.CurrentMonthBill:N2}")</div>
         <div class="stat-description">
-            Due: @(Model?.BillDueDate?.ToString("dd MMM yyyy") ?? "—")
+            Due: @(Model.BillDueDate?.ToString("dd MMM yyyy") ?? "—")
         </div>
     </div>
 
     <div class="stat-card">
         <div class="stat-label">Outstanding Balance</div>
-        <div class="stat-value">
-            @(Model == null ? "—" : $"₹{Model.OutstandingBalance:N2}")
-        </div>
+        <div class="stat-value">@($"₹{Model.OutstandingBalance:N2}")</div>
         <div class="stat-description">Unpaid balance</div>
     </div>
 
     <div class="stat-card">
         <div class="stat-label">Last Payment</div>
-        <div class="stat-value">
-            @(Model == null ? "—" : $"₹{Model.LastPayment:N2}")
-        </div>
+        <div class="stat-value">@($"₹{Model.LastPayment:N2}")</div>
         <div class="stat-description">
-            @(Model?.LastPaymentDate?.ToString("dd MMM yyyy") ?? "No payment information")
+            @(Model.LastPaymentDate?.ToString("dd MMM yyyy") ?? "No payment information")
         </div>
     </div>
 </div>
 
 <div class="dashboard-section">
-    <h4>Energy Consumption</h4>
-    <p>Consumption trends will be loaded from the Backend API.</p>
-    <div class="chart-placeholder">
-        Energy consumption chart
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div>
+            <h4 class="mb-0">Energy Consumption</h4>
+            <small class="text-muted">Consumption overview from PostgreSQL via Backend API</small>
+        </div>
+        <div class="btn-group btn-group-sm" role="group" aria-label="Time range">
+            <button type="button" class="btn btn-outline-primary active" data-range="day">Day</button>
+            <button type="button" class="btn btn-outline-primary" data-range="week">Week</button>
+            <button type="button" class="btn btn-outline-primary" data-range="month">Month</button>
+            <button type="button" class="btn btn-outline-primary" data-range="year">Year</button>
+        </div>
+    </div>
+    <div style="height: 280px;">
+        <canvas id="endUserConsumptionChart"></canvas>
     </div>
 </div>
 
 <div class="dashboard-section">
     <h4>Quick Actions</h4>
     <div class="quick-actions">
+        <a asp-controller="EndUser" asp-action="Bills" class="quick-action">Pay Bill</a>
         <a asp-controller="EndUser" asp-action="Bills" class="quick-action">View Bill History</a>
-        <a asp-controller="EndUser" asp-action="MeterData" class="quick-action">View Detailed Usage</a>
+        <a asp-controller="EndUser" asp-action="MeterData" asp-route-meterId="@(Model.SourceMeterId > 0 ? Model.SourceMeterId : (int?)null)" class="quick-action">View Detailed Usage</a>
         <a asp-controller="EndUser" asp-action="Notifications" class="quick-action">Manage Notifications</a>
     </div>
 </div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script>
+        (() => {
+            const seriesMap = {
+                day: @Html.Raw(JsonSerializer.Serialize(Model.DaySeries)),
+                week: @Html.Raw(JsonSerializer.Serialize(Model.WeekSeries)),
+                month: @Html.Raw(JsonSerializer.Serialize(Model.MonthSeries)),
+                year: @Html.Raw(JsonSerializer.Serialize(Model.YearSeries))
+            };
+
+            const ctx = document.getElementById('endUserConsumptionChart');
+            if (!ctx || typeof Chart === 'undefined') return;
+
+            let currentRange = 'day';
+            const getData = (range) => {
+                const items = seriesMap[range] || [];
+                return {
+                    labels: items.map(x => x.Label ?? x.label),
+                    values: items.map(x => x.Value ?? x.value)
+                };
+            };
+
+            const initial = getData(currentRange);
+            const chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: initial.labels,
+                    datasets: [{
+                        label: 'Consumption (kWh)',
+                        data: initial.values,
+                        borderColor: '#0d6efd',
+                        backgroundColor: 'rgba(13, 110, 253, 0.12)',
+                        tension: 0.3,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: true } }
+                }
+            });
+
+            document.querySelectorAll('[data-range]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('[data-range]').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    const d = getData(btn.dataset.range);
+                    chart.data.labels = d.labels;
+                    chart.data.datasets[0].data = d.values;
+                    chart.update();
+                });
+            });
+        })();
+    </script>
+}

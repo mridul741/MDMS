@@ -1,98 +1,85 @@
-@model MDMS.Frontend.ViewModels.EnterpriseAlertsResponseViewModel
+@model MDMS.Frontend.Models.PagedResultDto<MDMS.Frontend.Models.AlertDto>
 
 @{
     ViewData["Title"] = "Enterprise Alerts";
     Layout = "~/Views/Shared/_EnterpriseAdminLayout.cshtml";
+    var zones = ViewBag.Zones as IReadOnlyList<MDMS.Frontend.Models.ZoneSummaryDto> ?? Array.Empty<MDMS.Frontend.Models.ZoneSummaryDto>();
+    var selectedZoneId = ViewBag.ZoneId as int?;
+    var severity = ViewBag.Severity as string;
+    var status = ViewBag.Status as string;
+}
+
+@if (ViewBag.ApiError != null)
+{
+    <div class="alert alert-danger" role="alert">@ViewBag.ApiError</div>
 }
 
 <div class="page-header mb-4">
-    <h2>Enterprise Alerts</h2>
-    <p class="text-muted">Monitor alerts reported across all zones.</p>
+    <h2>Enterprise Alerts (@Model.TotalCount)</h2>
+    <p class="text-muted">System-wide alerts across all zones.</p>
 </div>
 
 <div class="card p-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h5 class="mb-0">Enterprise Alerts</h5>
-        <span class="text-muted">Total: @Model.TotalCount</span>
-    </div>
-
-    <div class="table-responsive">
-        <table class="table table-hover align-middle">
-            <thead>
-                <tr>
-                    <th>Alert ID</th>
-                    <th>Description</th>
-                    <th>Zone</th>
-                    <th>Meter</th>
-                    <th>Date</th>
-                    <th>Severity</th>
-                    <th>Status</th>
-                </tr>
-            </thead>
-            <tbody>
-                @if (Model.Items.Any())
+    <form method="get" class="row g-2 mb-3">
+        <div class="col-md-3">
+            <select name="zoneId" class="form-select form-select-sm">
+                <option value="">All Zones</option>
+                @foreach (var z in zones)
                 {
-                    @foreach (var alert in Model.Items)
+                    <option value="@z.Id" selected="@(selectedZoneId == z.Id)">@z.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <select name="severity" class="form-select form-select-sm">
+                <option value="">All Severities</option>
+                <option value="Critical" selected="@(severity == "Critical")">Critical</option>
+                <option value="Warning" selected="@(severity == "Warning")">Warning</option>
+                <option value="Info" selected="@(severity == "Info")">Info</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <select name="status" class="form-select form-select-sm">
+                <option value="">All Statuses</option>
+                <option value="Open" selected="@(status == "Open")">Open</option>
+                <option value="Acknowledged" selected="@(status == "Acknowledged")">Acknowledged</option>
+                <option value="Resolved" selected="@(status == "Resolved")">Resolved</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <button type="submit" class="btn btn-sm btn-primary w-100">Filter</button>
+        </div>
+    </form>
+
+    @if (!Model.Items.Any())
+    {
+        <div class="alert alert-info mb-0">No alerts found.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead><tr><th>Alert</th><th>Zone</th><th>Meter</th><th>Severity</th><th>Status</th><th>Timestamp</th></tr></thead>
+                <tbody>
+                    @foreach (var a in Model.Items)
                     {
+                        var sevClass = a.Severity switch
+                        {
+                            "Critical" => "bg-danger",
+                            "Warning" => "bg-warning text-dark",
+                            _ => "bg-info text-dark"
+                        };
                         <tr>
-                            <td>@alert.Id</td>
-                            <td>
-                                <strong>@alert.Title</strong>
-                                <div class="small text-muted">@alert.Message</div>
-                            </td>
-                            <td>@alert.ZoneName</td>
-                            <td>@(alert.MeterNumber ?? "N/A")</td>
-                            <td>@alert.Timestamp.ToString("dd MMM yyyy HH:mm")</td>
-                            <td>
-                                @if (alert.Severity.Equals("Critical", StringComparison.OrdinalIgnoreCase) ||
-                                     alert.Severity.Equals("High", StringComparison.OrdinalIgnoreCase))
-                                {
-                                    <span class="badge bg-danger">@alert.Severity</span>
-                                }
-                                else if (alert.Severity.Equals("Medium", StringComparison.OrdinalIgnoreCase))
-                                {
-                                    <span class="badge bg-warning text-dark">@alert.Severity</span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-info text-dark">@alert.Severity</span>
-                                }
-                            </td>
-                            <td>@alert.Status</td>
+                            <td><strong>@a.Title</strong><br /><small class="text-muted">@a.Message</small></td>
+                            <td>@a.ZoneName</td>
+                            <td>@(a.MeterNumber ?? "—")</td>
+                            <td><span class="badge @sevClass">@a.Severity</span></td>
+                            <td>@a.Status</td>
+                            <td>@a.Timestamp.ToLocalTime().ToString("dd MMM yyyy HH:mm")</td>
                         </tr>
                     }
-                }
-                else
-                {
-                    <tr>
-                        <td colspan="7" class="text-center text-muted">
-                            No alerts are available.
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-
-    @if (Model.PageSize > 0 && Model.TotalCount > Model.PageSize)
-    {
-        var totalPages = (int)Math.Ceiling((double)Model.TotalCount / Model.PageSize);
-        var currentPage = (int)(ViewBag.Page ?? 1);
-
-        <div class="d-flex justify-content-between align-items-center mt-3">
-            <span class="text-muted">Page @currentPage of @totalPages</span>
-            <div>
-                @if (currentPage > 1)
-                {
-                    <a asp-action="Alerts" asp-route-page="@(currentPage - 1)"
-                       class="btn btn-outline-primary btn-sm">Previous</a>
-                }
-                @if (currentPage < totalPages)
-                {
-                    <a asp-action="Alerts" asp-route-page="@(currentPage + 1)"
-                       class="btn btn-outline-primary btn-sm">Next</a>
-                }
-            </div>
+                </tbody>
+            </table>
         </div>
     }
 </div>

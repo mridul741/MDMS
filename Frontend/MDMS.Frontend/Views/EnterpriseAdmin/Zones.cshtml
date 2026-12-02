@@ -1,76 +1,60 @@
-@model List<MDMS.Frontend.ViewModels.EnterpriseZoneSummaryViewModel>
+@model IReadOnlyList<MDMS.Frontend.Models.ZoneSummaryDto>
 
 @{
     ViewData["Title"] = "Zone Management";
     Layout = "~/Views/Shared/_EnterpriseAdminLayout.cshtml";
 }
 
-<div class="page-header mb-4">
-    <h2>Zone Management</h2>
-    <p class="text-muted">View and monitor all registered zones.</p>
+@if (ViewBag.ApiError != null)
+{
+    <div class="alert alert-danger" role="alert">@ViewBag.ApiError</div>
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2>Zone Management (@Model.Count)</h2>
+        <p class="text-muted mb-0">Manage distribution zones and assigned administrators.</p>
+    </div>
+    <button type="button" class="btn btn-primary btn-sm" disabled>Add Zone (Phase 2)</button>
 </div>
 
 <div class="card p-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h5 class="mb-0">Registered Zones</h5>
-        <button class="btn btn-primary" disabled title="Not available in Phase 1">
-            Add Zone
-        </button>
-    </div>
-
-    <div class="table-responsive">
-        <table class="table table-hover align-middle">
-            <thead>
-                <tr>
-                    <th>Zone ID</th>
-                    <th>Zone Code</th>
-                    <th>Zone Name</th>
-                    <th>Location</th>
-                    <th>Zone Admin</th>
-                    <th>Meters</th>
-                    <th>Status</th>
-                    <th>Details</th>
-                </tr>
-            </thead>
-            <tbody>
-                @if (Model.Any())
-                {
-                    @foreach (var zone in Model)
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info mb-0">No zones found.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Zone ID</th>
+                        <th>Zone Name</th>
+                        <th>Location</th>
+                        <th>Assigned Admin</th>
+                        <th>Total Meters</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var z in Model)
                     {
                         <tr>
-                            <td>@zone.Id</td>
-                            <td>@zone.Code</td>
-                            <td>@zone.Name</td>
-                            <td>@zone.Location</td>
-                            <td>@zone.AssignedAdminName</td>
-                            <td>@zone.TotalMeters</td>
+                            <td><strong>@z.Code</strong></td>
+                            <td>@z.Name</td>
+                            <td>@z.Location (@z.Pincode)</td>
+                            <td>@z.AssignedAdminName</td>
+                            <td>@z.TotalMeters</td>
+                            <td><span class="badge @(z.Status == "Active" ? "bg-success" : "bg-secondary")">@z.Status</span></td>
                             <td>
-                                @if (zone.Status.Equals("Active", StringComparison.OrdinalIgnoreCase))
-                                {
-                                    <span class="badge bg-success">@zone.Status</span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-secondary">@zone.Status</span>
-                                }
-                            </td>
-                            <td>
-                                <a asp-action="ZoneDetails" asp-route-id="@zone.Id">
-                                    View
-                                </a>
+                                <a asp-action="ZoneDetails" asp-route-id="@z.Id" class="btn btn-sm btn-outline-primary">View</a>
                             </td>
                         </tr>
                     }
-                }
-                else
-                {
-                    <tr>
-                        <td colspan="8" class="text-center text-muted">
-                            No zones are available.
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
+                </tbody>
+            </table>
+        </div>
+    }
 </div>

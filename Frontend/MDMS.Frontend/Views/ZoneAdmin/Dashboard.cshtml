@@ -1,95 +1,108 @@
-@model MDMS.Frontend.ViewModels.ZoneDashboardViewModel
+@using System.Text.Json
+@model MDMS.Frontend.Models.ZoneDashboardDto?
 
 @{
     Layout = "~/Views/Shared/_ZoneAdminLayout.cshtml";
     ViewData["Title"] = "Zone Dashboard";
 }
 
+@if (ViewBag.ApiError != null)
+{
+    <div class="alert alert-danger" role="alert">@ViewBag.ApiError</div>
+}
+
 <div class="dashboard-header">
     <div>
-        <h2>Zone Dashboard</h2>
+        <h2>Zone Dashboard @(Model != null ? $"— {Model.ZoneName}" : "")</h2>
         <p>Overview of electricity services and activities in your assigned zone.</p>
     </div>
-    <span class="badge bg-primary">@Model.ZoneName</span>
-</div>
-
-<div class="dashboard-info">
-    <span>Zone: @Model.ZoneName</span>
-    <span>Zone ID: @Model.ZoneId</span>
-</div>
-
-<div class="stats-grid">
-    <div class="stat-card">
-        <div class="stat-label">Total Meters</div>
-        <div class="stat-value">@Model.TotalMetersCount</div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-label">Active Meters</div>
-        <div class="stat-value">@Model.ActiveMetersCount</div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-label">Inactive / Other Meters</div>
-        <div class="stat-value">@(Model.TotalMetersCount - Model.ActiveMetersCount)</div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-label">Pending Alerts</div>
-        <div class="stat-value">@Model.PendingAlertsCount</div>
+    <div class="d-flex gap-2">
+        <a asp-action="Meters" class="btn btn-sm btn-outline-primary">Manage Meters</a>
+        <a asp-action="Reports" class="btn btn-sm btn-primary">Generate Report</a>
     </div>
 </div>
 
-<div class="stats-grid">
-    <div class="stat-card">
-        <div class="stat-label">Current Month Average Usage</div>
-        <div class="stat-value">@Model.CurrentMonthAvgUsageKwh.ToString("N2")</div>
-        <div class="stat-description">kWh</div>
+@if (Model != null)
+{
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-label">Active Meters</div>
+            <div class="stat-value">@Model.ActiveMetersCount / @Model.TotalMetersCount</div>
+            <div class="stat-description">Registered in @Model.ZoneName</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Average Usage</div>
+            <div class="stat-value">@Model.CurrentMonthAvgUsageKwh.ToString("N1") kWh</div>
+            <div class="stat-description">Overall avg: @Model.OverallAvgUsageKwh.ToString("N1") kWh</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Pending Alerts</div>
+            <div class="stat-value">@Model.PendingAlertsCount</div>
+            <div class="stat-description">Require attention</div>
+        </div>
     </div>
-    <div class="stat-card">
-        <div class="stat-label">Overall Average Usage</div>
-        <div class="stat-value">@Model.OverallAvgUsageKwh.ToString("N2")</div>
-        <div class="stat-description">kWh</div>
-    </div>
-</div>
 
-<div class="dashboard-section">
-    <h4>Weekly Consumption Overview</h4>
-    <div class="table-responsive">
-        <table class="table">
-            <thead><tr><th>Day</th><th>Consumption (kWh)</th></tr></thead>
-            <tbody>
-                @if (Model.WeekSeries.Count == 0)
-                {
-                    <tr><td colspan="2">No weekly consumption data available.</td></tr>
+    <div class="dashboard-section">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="mb-0">Zone Consumption</h4>
+            <div class="btn-group btn-group-sm" role="group">
+                <button type="button" class="btn btn-outline-primary active" data-zone-range="week">Week</button>
+                <button type="button" class="btn btn-outline-primary" data-zone-range="month">Month</button>
+            </div>
+        </div>
+        <div style="height: 280px;">
+            <canvas id="zoneConsumptionChart"></canvas>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script>
+        (() => {
+            const ctx = document.getElementById('zoneConsumptionChart');
+            if (!ctx || typeof Chart === 'undefined') return;
+
+            const series = {
+                week: @Html.Raw(JsonSerializer.Serialize(Model?.WeekSeries ?? Array.Empty<MDMS.Frontend.Models.ChartPointDto>())),
+                month: @Html.Raw(JsonSerializer.Serialize(Model?.MonthSeries ?? Array.Empty<MDMS.Frontend.Models.ChartPointDto>()))
+            };
+
+            const getData = (key) => {
+                const items = series[key] || [];
+                return {
+                    labels: items.map(x => x.Label ?? x.label),
+                    values: items.map(x => x.Value ?? x.value)
+                };
+            };
+
+            const initial = getData('week');
+            const chart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: initial.labels,
+                    datasets: [{
+                        label: 'Zone Consumption (kWh)',
+                        data: initial.values,
+                        backgroundColor: 'rgba(13, 110, 253, 0.7)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
                 }
-                else
-                {
-                    @foreach (var point in Model.WeekSeries)
-                    {
-                        <tr><td>@point.Label</td><td>@point.Value.ToString("N2")</td></tr>
-                    }
-                }
-            </tbody>
-        </table>
-    </div>
-</div>
+            });
 
-<div class="dashboard-section">
-    <h4>Monthly Consumption Overview</h4>
-    <div class="table-responsive">
-        <table class="table">
-            <thead><tr><th>Period</th><th>Consumption (kWh)</th></tr></thead>
-            <tbody>
-                @if (Model.MonthSeries.Count == 0)
-                {
-                    <tr><td colspan="2">No monthly consumption data available.</td></tr>
-                }
-                else
-                {
-                    @foreach (var point in Model.MonthSeries)
-                    {
-                        <tr><td>@point.Label</td><td>@point.Value.ToString("N2")</td></tr>
-                    }
-                }
-            </tbody>
-        </table>
-    </div>
-</div>
+            document.querySelectorAll('[data-zone-range]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('[data-zone-range]').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    const d = getData(btn.dataset.zoneRange);
+                    chart.data.labels = d.labels;
+                    chart.data.datasets[0].data = d.values;
+                    chart.update();
+                });
+            });
+        })();
+    </script>
+}

@@ -1,70 +1,90 @@
-@model MDMS.Frontend.ViewModels.ProfileViewModel
+@model MDMS.Frontend.Models.UserProfileDto?
 
 @{
-    ViewData["Title"] = "My Profile";
+    ViewData["Title"] = "Profile & Settings";
+}
+
+@if (ViewBag.ApiError != null)
+{
+    <div class="alert alert-danger" role="alert">
+        @ViewBag.ApiError
+    </div>
 }
 
 <div class="dashboard-header">
     <div>
-        <h2>My Profile</h2>
+        <h2>Profile & Settings</h2>
         <p>View your account information and notification preferences.</p>
     </div>
 </div>
 
-<div class="dashboard-section">
-    <h4>Personal Information</h4>
+@if (Model != null)
+{
+    <div class="dashboard-section">
+        <ul class="nav nav-tabs mb-3" id="profileTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="tab-profile" data-bs-toggle="tab" data-bs-target="#pane-profile" type="button" role="tab">Profile</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-security" data-bs-toggle="tab" data-bs-target="#pane-security" type="button" role="tab">Security</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-notifications" data-bs-toggle="tab" data-bs-target="#pane-notifications" type="button" role="tab">Notifications</button>
+            </li>
+        </ul>
 
-    <table class="table">
-        <tbody>
-            <tr>
-                <th>User ID</th>
-                <td>@Model.UserId</td>
-            </tr>
-            <tr>
-                <th>Full Name</th>
-                <td>@Model.Name</td>
-            </tr>
-            <tr>
-                <th>Email Address</th>
-                <td>@Model.Email</td>
-            </tr>
-            <tr>
-                <th>Phone Number</th>
-                <td>@Model.Phone</td>
-            </tr>
-            <tr>
-                <th>Role</th>
-                <td>@Model.Role</td>
-            </tr>
-            <tr>
-                <th>Zone</th>
-                <td>@(string.IsNullOrWhiteSpace(Model.ZoneName) ? "Not assigned" : Model.ZoneName)</td>
-            </tr>
-        </tbody>
-    </table>
-</div>
+        <div class="tab-content">
+            <div class="tab-pane fade show active" id="pane-profile" role="tabpanel">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Full Name</label>
+                        <input type="text" class="form-control" value="@Model.Name" readonly />
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Email Address</label>
+                        <input type="email" class="form-control" value="@Model.Email" readonly />
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Phone Number</label>
+                        <input type="tel" class="form-control" value="@Model.Phone" readonly />
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Role / Zone</label>
+                        <input type="text" class="form-control" value="@Model.Role @(Model.ZoneName != null ? $"({Model.ZoneName})" : "")" readonly />
+                    </div>
+                </div>
+                <button type="button" class="btn btn-primary" disabled>Save Profile (Phase 2)</button>
+            </div>
 
-<div class="dashboard-section">
-    <h4>Notification Preferences</h4>
+            <div class="tab-pane fade" id="pane-security" role="tabpanel">
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Current Password</label>
+                        <input type="password" class="form-control" placeholder="••••••••" />
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">New Password</label>
+                        <input type="password" class="form-control" placeholder="••••••••" />
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Confirm Password</label>
+                        <input type="password" class="form-control" placeholder="••••••••" />
+                    </div>
+                </div>
+                <button type="button" class="btn btn-primary" disabled>Update Password (Phase 2)</button>
+            </div>
 
-    <div class="mb-3">
-        <input type="checkbox"
-               disabled
-               checked="@Model.EmailNotificationsEnabled" />
-
-        <label>Email Notifications</label>
+            <div class="tab-pane fade" id="pane-notifications" role="tabpanel">
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" id="emailAlerts" checked="@Model.EmailNotificationsEnabled" disabled />
+                    <label class="form-check-label" for="emailAlerts">Receive email notifications</label>
+                </div>
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" id="smsAlerts" checked="@Model.SmsNotificationsEnabled" disabled />
+                    <label class="form-check-label" for="smsAlerts">Receive SMS notifications</label>
+                </div>
+                <button type="button" class="btn btn-primary" disabled>Save Preferences (Phase 2)</button>
+            </div>
+        </div>
     </div>
-
-    <div class="mb-3">
-        <input type="checkbox"
-               disabled
-               checked="@Model.SmsNotificationsEnabled" />
-
-        <label>SMS Notifications</label>
-    </div>
-
-    <p class="text-muted">
-        These preferences are displayed from your account settings.
-        Editing preferences is not available on this page.
-    </p>
-</div>
+}

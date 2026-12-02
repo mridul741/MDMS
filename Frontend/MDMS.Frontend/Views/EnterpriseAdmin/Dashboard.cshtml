@@ -1,170 +1,87 @@
-@model MDMS.Frontend.ViewModels.EnterpriseDashboardViewModel
-@using MDMS.Frontend.ViewModels
+@using System.Text.Json
+@model MDMS.Frontend.Models.EnterpriseDashboardDto?
 
 @{
     ViewData["Title"] = "Enterprise Dashboard";
     Layout = "~/Views/Shared/_EnterpriseAdminLayout.cshtml";
+}
 
-    var zones = ViewBag.Zones as List<EnterpriseZoneSummaryViewModel>
-        ?? new List<EnterpriseZoneSummaryViewModel>();
+@if (ViewBag.ApiError != null)
+{
+    <div class="alert alert-danger" role="alert">@ViewBag.ApiError</div>
 }
 
 <div class="page-header mb-4">
     <h2>Enterprise Dashboard</h2>
-    <p class="text-muted">Overview of the entire meter management system.</p>
+    <p class="text-muted">Overview of the entire meter management system across all zones.</p>
 </div>
 
-<div class="row g-3 mb-4">
-    <div class="col-md-4">
-        <div class="card p-3 h-100">
-            <p class="text-muted mb-1">Total Zones</p>
-            <h3>@Model.TotalZones</h3>
-            <span class="text-muted">Registered zones</span>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card p-3 h-100">
-            <p class="text-muted mb-1">Total Meters</p>
-            <h3>@Model.TotalMeters</h3>
-            <span class="text-muted">Across all zones</span>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card p-3 h-100">
-            <p class="text-muted mb-1">Critical Alerts</p>
-            <h3>@Model.CriticalAlertsCount</h3>
-            <span class="text-warning">Requires attention</span>
-        </div>
-    </div>
-</div>
-
-<div class="card p-4 mb-4">
-    <h5 class="mb-3">Zone Overview</h5>
-
-    <div class="table-responsive">
-        <table class="table table-hover align-middle">
-            <thead>
-                <tr>
-                    <th>Zone Code</th>
-                    <th>Zone Name</th>
-                    <th>Zone Admin</th>
-                    <th>Meters</th>
-                    <th>Status</th>
-                    <th>Details</th>
-                </tr>
-            </thead>
-            <tbody>
-                @if (zones.Any())
-                {
-                    @foreach (var zone in zones)
-                    {
-                        <tr>
-                            <td>@zone.Code</td>
-                            <td>@zone.Name</td>
-                            <td>@zone.AssignedAdminName</td>
-                            <td>@zone.TotalMeters</td>
-                            <td>
-                                @if (zone.Status.Equals("Active", StringComparison.OrdinalIgnoreCase))
-                                {
-                                    <span class="badge bg-success">@zone.Status</span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-secondary">@zone.Status</span>
-                                }
-                            </td>
-                            <td>
-                                <a asp-action="ZoneDetails" asp-route-id="@zone.Id">View</a>
-                            </td>
-                        </tr>
-                    }
-                }
-                else
-                {
-                    <tr>
-                        <td colspan="6" class="text-center text-muted">
-                            No zones are available.
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+@if (Model != null)
+{
+    <div class="row g-3 mb-4">
+        <div class="col-md-4"><div class="card p-3 h-100"><p class="text-muted mb-1">Total Zones</p><h3>@Model.TotalZones</h3><span class="text-success">All registered zones</span></div></div>
+        <div class="col-md-4"><div class="card p-3 h-100"><p class="text-muted mb-1">Total Meters</p><h3>@Model.TotalMeters</h3><span class="text-success">Across all zones</span></div></div>
+        <div class="col-md-4"><div class="card p-3 h-100"><p class="text-muted mb-1">Critical Alerts</p><h3>@Model.CriticalAlertsCount</h3><span class="text-danger">Requires attention</span></div></div>
     </div>
 
-    <a asp-action="Zones" class="btn btn-outline-primary btn-sm mt-2">
-        View All Zones
-    </a>
-</div>
-
-<div class="card p-4 mb-4">
-    <h5 class="mb-3">Average Consumption by Zone</h5>
-
-    @if (Model.AvgConsumptionPerZone.Any())
-    {
-        <div class="table-responsive">
-            <table class="table table-hover align-middle">
-                <thead>
-                    <tr>
-                        <th>Zone</th>
-                        <th>Average Consumption</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var point in Model.AvgConsumptionPerZone)
-                    {
-                        <tr>
-                            <td>@point.Label</td>
-                            <td>@point.Value.ToString("N2") kWh</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+    <div class="card p-4 mb-4">
+        <h5 class="mb-3">Average Consumption per Zone (kWh)</h5>
+        <div style="height: 260px;">
+            <canvas id="enterpriseAvgConsumptionChart"></canvas>
         </div>
-    }
-    else
-    {
-        <p class="text-muted mb-0">No consumption summary is available.</p>
-    }
-</div>
+    </div>
 
-<div class="card p-4">
-    <h5 class="mb-3">Recent Critical Alerts</h5>
-
-    @if (Model.RecentCriticalAlerts.Any())
-    {
-        <div class="table-responsive">
-            <table class="table table-hover align-middle">
-                <thead>
-                    <tr>
-                        <th>Alert</th>
-                        <th>Zone</th>
-                        <th>Meter</th>
-                        <th>Severity</th>
-                        <th>Status</th>
-                        <th>Date</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var alert in Model.RecentCriticalAlerts)
-                    {
-                        <tr>
-                            <td>
-                                <strong>@alert.Title</strong>
-                                <div class="small text-muted">@alert.Message</div>
-                            </td>
-                            <td>@alert.ZoneName</td>
-                            <td>@(alert.MeterNumber ?? "N/A")</td>
-                            <td><span class="badge bg-danger">@alert.Severity</span></td>
-                            <td>@alert.Status</td>
-                            <td>@alert.Timestamp.ToString("dd MMM yyyy HH:mm")</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+    <div class="card p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">Recent Critical Alerts</h5>
+            <a asp-action="Alerts" class="btn btn-sm btn-outline-primary">View All Alerts</a>
         </div>
-    }
-    else
-    {
-        <p class="text-muted mb-0">No recent critical alerts are available.</p>
-    }
-</div>
+        @if (!Model.RecentCriticalAlerts.Any())
+        {
+            <div class="alert alert-info mb-0">No critical alerts recorded.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead><tr><th>Title</th><th>Zone</th><th>Meter</th><th>Status</th><th>Timestamp</th></tr></thead>
+                    <tbody>
+                        @foreach (var a in Model.RecentCriticalAlerts)
+                        {
+                            <tr>
+                                <td><strong>@a.Title</strong><br /><small class="text-muted">@a.Message</small></td>
+                                <td>@a.ZoneName</td>
+                                <td>@(a.MeterNumber ?? "—")</td>
+                                <td><span class="badge bg-danger">@a.Status</span></td>
+                                <td>@a.Timestamp.ToLocalTime().ToString("dd MMM yyyy HH:mm")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+}
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script>
+        (() => {
+            const ctx = document.getElementById('enterpriseAvgConsumptionChart');
+            if (!ctx || typeof Chart === 'undefined') return;
+            const points = @Html.Raw(JsonSerializer.Serialize(Model?.AvgConsumptionPerZone ?? Array.Empty<MDMS.Frontend.Models.ChartPointDto>()));
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: points.map(x => x.Label ?? x.label),
+                    datasets: [{
+                        label: 'Avg Consumption (kWh)',
+                        data: points.map(x => x.Value ?? x.value),
+                        backgroundColor: 'rgba(13, 110, 253, 0.75)'
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        })();
+    </script>
+}

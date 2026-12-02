@@ -1,8 +1,33 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@{
+    ViewData["Title"] = "MDMS Portal";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="dashboard-header">
+    <div>
+        <h2>MDMS — Meter Data Management System</h2>
+        <p>Select a Phase 1 role workspace to preview live data from PostgreSQL via the Backend API.</p>
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-label">Customer Portal</div>
+        <div class="stat-value" style="font-size: 1.4rem;">End User</div>
+        <p class="text-muted mt-2">Personal consumption, bills, meter readings, notifications, and profile.</p>
+        <a asp-controller="EndUser" asp-action="Dashboard" class="btn btn-primary btn-sm">Open End User</a>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-label">Zone Operations</div>
+        <div class="stat-value" style="font-size: 1.4rem;">Zone Admin</div>
+        <p class="text-muted mt-2">Zone dashboard, meters, customers, reports, alerts, and zone settings.</p>
+        <a asp-controller="ZoneAdmin" asp-action="Dashboard" class="btn btn-primary btn-sm">Open Zone Admin</a>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-label">Organization</div>
+        <div class="stat-value" style="font-size: 1.4rem;">Enterprise Admin</div>
+        <p class="text-muted mt-2">All zones, enterprise meters, users &amp; roles, alerts, audit logs, and settings.</p>
+        <a asp-controller="EnterpriseAdmin" asp-action="Dashboard" class="btn btn-primary btn-sm">Open Enterprise Admin</a>
+    </div>
 </div>

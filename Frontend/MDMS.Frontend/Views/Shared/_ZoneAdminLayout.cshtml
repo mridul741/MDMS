@@ -53,6 +53,12 @@
                     <span>Meter Data Management System</span>
                 </div>
                 <div class="topbar-actions">
+                    <div class="btn-group btn-group-sm me-2" role="group" aria-label="Role switcher">
+                        <a asp-controller="EndUser" asp-action="Dashboard" class="btn btn-outline-secondary">End User</a>
+                        <a asp-controller="ZoneAdmin" asp-action="Dashboard" class="btn btn-primary">Zone Admin</a>
+                        <a asp-controller="EnterpriseAdmin" asp-action="Dashboard" class="btn btn-outline-secondary">Enterprise</a>
+                    </div>
+                    <button type="button" id="themeToggle" class="theme-toggle" aria-label="Toggle theme">☾</button>
                     <a asp-action="Alerts" class="notification-button">♧</a>
                     <a asp-action="Settings" class="topbar-profile">Z</a>
                 </div>
@@ -70,5 +76,6 @@
 
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

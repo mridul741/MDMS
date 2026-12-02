@@ -1,16 +1,15 @@
+using MDMS.Frontend.Services.ApiClient;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 
-// Configure backend API HttpClient.
-builder.Services.AddHttpClient("MDMSApi", client =>
+var backendBaseUrl = builder.Configuration["BackendApi:BaseUrl"] ?? "http://localhost:5010/";
+builder.Services.AddHttpClient<IMdmsApiClient, MdmsApiClient>(client =>
 {
-    var baseUrl = builder.Configuration["ApiSettings:BaseUrl"];
-
-    client.BaseAddress = new Uri(baseUrl!);
-    client.Timeout = TimeSpan.FromSeconds(30);
+    client.BaseAddress = new Uri(backendBaseUrl);
+    client.Timeout = TimeSpan.FromSeconds(15);
 });
 
 var app = builder.Build();
@@ -19,6 +18,7 @@ var app = builder.Build();
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
+    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
 

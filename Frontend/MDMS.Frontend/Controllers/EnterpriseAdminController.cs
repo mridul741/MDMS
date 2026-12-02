@@ -1,165 +1,217 @@
-using System.Net.Http.Json;
-using MDMS.Frontend.ViewModels;
+using MDMS.Frontend.Models;
+using MDMS.Frontend.Services.ApiClient;
 using Microsoft.AspNetCore.Mvc;
 
-namespace MDMS.Frontend.Controllers;
-
-public class EnterpriseAdminController : Controller
+namespace MDMS.Frontend.Controllers
 {
-    private readonly IHttpClientFactory _httpClientFactory;
-
-    public EnterpriseAdminController(IHttpClientFactory httpClientFactory)
+    public class EnterpriseAdminController : Controller
     {
-        _httpClientFactory = httpClientFactory;
-    }
+        private readonly IMdmsApiClient _apiClient;
+        private readonly ILogger<EnterpriseAdminController> _logger;
 
-    private HttpClient ApiClient =>
-        _httpClientFactory.CreateClient("MDMSApi");
-
-    public IActionResult Index()
-    {
-        return RedirectToAction(nameof(Dashboard));
-    }
-
-    public async Task<IActionResult> Dashboard()
-    {
-        var dashboard = await ApiClient.GetFromJsonAsync<EnterpriseDashboardViewModel>(
-            "api/dashboard/enterprise");
-
-        var zones = await ApiClient.GetFromJsonAsync<List<EnterpriseZoneSummaryViewModel>>(
-            "api/zones");
-
-        if (dashboard == null)
-            return NotFound("Enterprise dashboard data could not be found.");
-
-        ViewBag.Zones = zones ?? new List<EnterpriseZoneSummaryViewModel>();
-
-        return View(dashboard);
-    }
-
-    public async Task<IActionResult> Zones()
-    {
-        var model = await ApiClient.GetFromJsonAsync<List<EnterpriseZoneSummaryViewModel>>(
-            "api/zones");
-
-        return View(model ?? new List<EnterpriseZoneSummaryViewModel>());
-    }
-
-    public async Task<IActionResult> ZoneDetails(int id)
-    {
-        if (id <= 0)
-            return BadRequest("A valid zone ID is required.");
-
-        var model = await ApiClient.GetFromJsonAsync<EnterpriseZoneDetailViewModel>(
-            $"api/zones/{id}");
-
-        if (model == null)
-            return NotFound("Zone details could not be found.");
-
-        return View(model);
-    }
-
-    public async Task<IActionResult> Meters(int page = 1)
-    {
-        page = Math.Max(page, 1);
-
-        var model = await ApiClient.GetFromJsonAsync<EnterpriseMetersResponseViewModel>(
-            $"api/meters?scope=enterprise&page={page}&pageSize=20");
-
-        ViewBag.Page = page;
-
-        return View(model ?? new EnterpriseMetersResponseViewModel());
-    }
-
-    public async Task<IActionResult> Users(int? year)
-    {
-        var url = "api/users";
-
-        if (year.HasValue)
-            url += $"?year={year.Value}";
-
-        var model = await ApiClient.GetFromJsonAsync<EnterpriseUsersResponseViewModel>(url);
-
-        return View(model ?? new EnterpriseUsersResponseViewModel());
-    }
-
-    public async Task<IActionResult> Reports()
-    {
-        var dashboard = await ApiClient.GetFromJsonAsync<EnterpriseDashboardViewModel>(
-            "api/dashboard/enterprise");
-
-        var zones = await ApiClient.GetFromJsonAsync<List<EnterpriseZoneSummaryViewModel>>(
-            "api/zones");
-
-        var model = new EnterpriseReportsViewModel
+        public EnterpriseAdminController(IMdmsApiClient apiClient, ILogger<EnterpriseAdminController> logger)
         {
-            Dashboard = dashboard ?? new EnterpriseDashboardViewModel(),
-            Zones = zones ?? new List<EnterpriseZoneSummaryViewModel>()
-        };
+            _apiClient = apiClient;
+            _logger = logger;
+        }
 
-        return View(model);
-    }
+        public IActionResult Index() => RedirectToAction(nameof(Dashboard));
 
-    public async Task<IActionResult> Alerts(int page = 1)
-    {
-        page = Math.Max(page, 1);
-
-        var model = await ApiClient.GetFromJsonAsync<EnterpriseAlertsResponseViewModel>(
-            $"api/alerts?scope=enterprise&page={page}&pageSize=20");
-
-        ViewBag.Page = page;
-
-        return View(model ?? new EnterpriseAlertsResponseViewModel());
-    }
-
-    public async Task<IActionResult> AuditLogs(
-        string? user,
-        string? status,
-        DateTime? fromDate,
-        DateTime? toDate,
-        int page = 1)
-    {
-        page = Math.Max(page, 1);
-
-        var query = new List<string>
+        public async Task<IActionResult> Dashboard(CancellationToken ct = default)
         {
-            $"page={page}",
-            "pageSize=20"
-        };
+            try
+            {
+                var data = await _apiClient.GetEnterpriseDashboardAsync(ct);
+                return View(data);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to load EnterpriseAdmin Dashboard.");
+                ViewBag.ApiError = "Unable to connect to the Backend API. Ensure MDMS.API is running.";
+                return View((EnterpriseDashboardDto?)null);
+            }
+        }
 
-        if (!string.IsNullOrWhiteSpace(user))
-            query.Add($"user={Uri.EscapeDataString(user)}");
+        public async Task<IActionResult> Zones(CancellationToken ct = default)
+        {
+            try
+            {
+                var zones = await _apiClient.GetZonesAsync(ct) ?? Array.Empty<ZoneSummaryDto>();
+                return View(zones);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to load EnterpriseAdmin Zones.");
+                ViewBag.ApiError = "Unable to load zones from the Backend API.";
+                return View(Array.Empty<ZoneSummaryDto>());
+            }
+        }
 
-        if (!string.IsNullOrWhiteSpace(status))
-            query.Add($"status={Uri.EscapeDataString(status)}");
+        public async Task<IActionResult> ZoneDetails(int? id = null, CancellationToken ct = default)
+        {
+            try
+            {
+                int resolvedId;
+                if (id.HasValue && id.Value > 0)
+                {
+                    resolvedId = id.Value;
+                }
+                else
+                {
+                    var zones = await _apiClient.GetZonesAsync(ct);
+                    var first = zones?.FirstOrDefault();
+                    if (first is null)
+                    {
+                        ViewBag.ApiError = "No zones found.";
+                        return View((ZoneDetailDto?)null);
+                    }
+                    resolvedId = first.Id;
+                }
 
-        if (fromDate.HasValue)
-            query.Add($"fromDate={Uri.EscapeDataString(fromDate.Value.ToString("yyyy-MM-dd"))}");
+                var detail = await _apiClient.GetZoneByIdAsync(resolvedId, ct);
+                if (detail is null)
+                {
+                    ViewBag.ApiError = $"Zone #{resolvedId} was not found.";
+                }
+                return View(detail);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to load EnterpriseAdmin ZoneDetails.");
+                ViewBag.ApiError = "Unable to load zone details from the Backend API.";
+                return View((ZoneDetailDto?)null);
+            }
+        }
 
-        if (toDate.HasValue)
-            query.Add($"toDate={Uri.EscapeDataString(toDate.Value.ToString("yyyy-MM-dd"))}");
+        public async Task<IActionResult> Meters(
+            int? zoneId = null,
+            string? search = null,
+            string? status = null,
+            int page = 1,
+            int pageSize = 15,
+            CancellationToken ct = default)
+        {
+            ViewBag.ZoneId = zoneId;
+            ViewBag.Search = search;
+            ViewBag.Status = status;
 
-        var url = "api/audit-logs?" + string.Join("&", query);
+            try
+            {
+                ViewBag.Zones = await _apiClient.GetZonesAsync(ct) ?? Array.Empty<ZoneSummaryDto>();
+                var data = await _apiClient.GetMetersAsync(null, zoneId, search, status, page, pageSize, ct);
+                return View(data);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to load EnterpriseAdmin Meters.");
+                ViewBag.ApiError = "Unable to load meters from the Backend API.";
+                ViewBag.Zones = Array.Empty<ZoneSummaryDto>();
+                return View((MetersListResponseDto?)null);
+            }
+        }
 
-        var model = await ApiClient.GetFromJsonAsync<EnterpriseAuditLogsResponseViewModel>(url);
+        public async Task<IActionResult> Users(int? year = null, CancellationToken ct = default)
+        {
+            try
+            {
+                var users = await _apiClient.GetUsersAsync(year, ct);
+                return View(users);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to load EnterpriseAdmin Users.");
+                ViewBag.ApiError = "Unable to load users from the Backend API.";
+                return View((EnterpriseUsersResponseDto?)null);
+            }
+        }
 
-        ViewBag.User = user;
-        ViewBag.Status = status;
-        ViewBag.FromDate = fromDate?.ToString("yyyy-MM-dd");
-        ViewBag.ToDate = toDate?.ToString("yyyy-MM-dd");
-        ViewBag.Page = page;
+        public async Task<IActionResult> Reports(CancellationToken ct = default)
+        {
+            try
+            {
+                var dashboard = await _apiClient.GetEnterpriseDashboardAsync(ct);
+                var zones = await _apiClient.GetZonesAsync(ct) ?? Array.Empty<ZoneSummaryDto>();
+                ViewBag.Zones = zones;
+                return View(dashboard);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to load EnterpriseAdmin Reports.");
+                ViewBag.ApiError = "Unable to load enterprise reports from the Backend API.";
+                ViewBag.Zones = Array.Empty<ZoneSummaryDto>();
+                return View((EnterpriseDashboardDto?)null);
+            }
+        }
 
-        return View(model ?? new EnterpriseAuditLogsResponseViewModel());
-    }
+        public async Task<IActionResult> Alerts(
+            int? zoneId = null,
+            string? severity = null,
+            string? status = null,
+            int page = 1,
+            int pageSize = 20,
+            CancellationToken ct = default)
+        {
+            ViewBag.ZoneId = zoneId;
+            ViewBag.Severity = severity;
+            ViewBag.Status = status;
 
-    public async Task<IActionResult> Settings()
-    {
-        var model = await ApiClient.GetFromJsonAsync<EnterpriseSettingsViewModel>(
-            "api/settings/enterprise");
+            try
+            {
+                ViewBag.Zones = await _apiClient.GetZonesAsync(ct) ?? Array.Empty<ZoneSummaryDto>();
+                var alerts = await _apiClient.GetAlertsAsync(null, zoneId, severity, status, page, pageSize, ct)
+                    ?? new PagedResultDto<AlertDto>(Array.Empty<AlertDto>(), 0, page, pageSize);
+                return View(alerts);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to load EnterpriseAdmin Alerts.");
+                ViewBag.ApiError = "Unable to load alerts from the Backend API.";
+                ViewBag.Zones = Array.Empty<ZoneSummaryDto>();
+                return View(new PagedResultDto<AlertDto>(Array.Empty<AlertDto>(), 0, page, pageSize));
+            }
+        }
 
-        if (model == null)
-            return NotFound("Enterprise settings could not be found.");
+        public async Task<IActionResult> AuditLogs(
+            string? user = null,
+            string? status = null,
+            DateTime? fromDate = null,
+            DateTime? toDate = null,
+            int page = 1,
+            int pageSize = 20,
+            CancellationToken ct = default)
+        {
+            ViewBag.UserFilter = user;
+            ViewBag.Status = status;
+            ViewBag.FromDate = fromDate?.ToString("yyyy-MM-dd");
+            ViewBag.ToDate = toDate?.ToString("yyyy-MM-dd");
 
-        return View(model);
+            try
+            {
+                var logs = await _apiClient.GetAuditLogsAsync(user, status, fromDate, toDate, page, pageSize, ct)
+                    ?? new PagedResultDto<AuditLogDto>(Array.Empty<AuditLogDto>(), 0, page, pageSize);
+                return View(logs);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to load EnterpriseAdmin AuditLogs.");
+                ViewBag.ApiError = "Unable to load audit logs from the Backend API.";
+                return View(new PagedResultDto<AuditLogDto>(Array.Empty<AuditLogDto>(), 0, page, pageSize));
+            }
+        }
+
+        public async Task<IActionResult> Settings(CancellationToken ct = default)
+        {
+            try
+            {
+                var settings = await _apiClient.GetEnterpriseSettingsAsync(ct);
+                return View(settings);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to load EnterpriseAdmin Settings.");
+                ViewBag.ApiError = "Unable to load enterprise settings from the Backend API.";
+                return View((EnterpriseSettingDto?)null);
+            }
+        }
     }
 }

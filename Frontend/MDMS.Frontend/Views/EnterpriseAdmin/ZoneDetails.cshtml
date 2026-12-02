@@ -1,133 +1,76 @@
-@model MDMS.Frontend.ViewModels.EnterpriseZoneDetailViewModel
+@model MDMS.Frontend.Models.ZoneDetailDto?
 
 @{
     ViewData["Title"] = "Zone Details";
     Layout = "~/Views/Shared/_EnterpriseAdminLayout.cshtml";
 }
 
-<div class="page-header mb-4">
-    <a asp-action="Zones" class="text-decoration-none">&larr; Back to Zones</a>
-    <h2 class="mt-2">@Model.Summary.Name</h2>
-    <p class="text-muted">Detailed information about this registered zone.</p>
+@if (ViewBag.ApiError != null)
+{
+    <div class="alert alert-danger" role="alert">@ViewBag.ApiError</div>
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2>Zone Details @(Model != null ? $"— {Model.Summary.Name} ({Model.Summary.Code})" : "")</h2>
+        <p class="text-muted mb-0">@(Model?.Summary.Description ?? "Zone summary, meters, and users.")</p>
+    </div>
+    <a asp-action="Zones" class="btn btn-sm btn-outline-primary">Back to Zones</a>
 </div>
 
-<div class="card p-4 mb-4">
-    <h5 class="mb-3">Zone Information</h5>
+@if (Model != null)
+{
+    <div class="row g-3 mb-4">
+        <div class="col-md-4"><div class="card p-3 h-100"><p class="text-muted mb-1">Assigned Admin</p><h5>@Model.Summary.AssignedAdminName</h5></div></div>
+        <div class="col-md-4"><div class="card p-3 h-100"><p class="text-muted mb-1">Location / Pincode</p><h5>@Model.Summary.Location (@Model.Summary.Pincode)</h5></div></div>
+        <div class="col-md-4"><div class="card p-3 h-100"><p class="text-muted mb-1">Total Meters</p><h5>@Model.Summary.TotalMeters (@Model.Summary.Status)</h5></div></div>
+    </div>
 
-    <div class="row g-3">
-        <div class="col-md-6">
-            <label class="form-label text-muted">Zone Code</label>
-            <p class="fw-semibold">@Model.Summary.Code</p>
-        </div>
-        <div class="col-md-6">
-            <label class="form-label text-muted">Zone Name</label>
-            <p class="fw-semibold">@Model.Summary.Name</p>
-        </div>
-        <div class="col-md-6">
-            <label class="form-label text-muted">Location</label>
-            <p class="fw-semibold">@Model.Summary.Location</p>
-        </div>
-        <div class="col-md-6">
-            <label class="form-label text-muted">Pincode</label>
-            <p class="fw-semibold">@Model.Summary.Pincode</p>
-        </div>
-        <div class="col-md-6">
-            <label class="form-label text-muted">Assigned Zone Admin</label>
-            <p class="fw-semibold">@Model.Summary.AssignedAdminName</p>
-        </div>
-        <div class="col-md-6">
-            <label class="form-label text-muted">Total Meters</label>
-            <p class="fw-semibold">@Model.Summary.TotalMeters</p>
-        </div>
-        <div class="col-md-6">
-            <label class="form-label text-muted">Status</label>
-            <p><span class="badge bg-secondary">@Model.Summary.Status</span></p>
-        </div>
-        <div class="col-md-12">
-            <label class="form-label text-muted">Description</label>
-            <p>@Model.Summary.Description</p>
+    <div class="card p-4">
+        <ul class="nav nav-tabs mb-3" role="tablist">
+            <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#zone-meters" type="button">Meters (@Model.Meters.Count)</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#zone-users" type="button">Users (@Model.Users.Count)</button></li>
+        </ul>
+
+        <div class="tab-content">
+            <div class="tab-pane fade show active" id="zone-meters">
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead><tr><th>Meter Number</th><th>Owner</th><th>Tariff</th><th>Status</th><th>Last Reading</th></tr></thead>
+                        <tbody>
+                            @foreach (var m in Model.Meters)
+                            {
+                                <tr>
+                                    <td><strong>@m.MeterNumber</strong></td>
+                                    <td>@m.OwnerName</td>
+                                    <td>@m.TariffCategory</td>
+                                    <td><span class="badge @(m.Status == "Active" ? "bg-success" : "bg-secondary")">@m.Status</span></td>
+                                    <td>@m.LastReading.ToString("N2") kWh</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="zone-users">
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th></tr></thead>
+                        <tbody>
+                            @foreach (var u in Model.Users)
+                            {
+                                <tr>
+                                    <td><strong>@u.Name</strong></td>
+                                    <td>@u.Email</td>
+                                    <td>@u.Role</td>
+                                    <td><span class="badge @(u.Status == "Active" ? "bg-success" : "bg-secondary")">@u.Status</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </div>
     </div>
-</div>
-
-<div class="card p-4 mb-4">
-    <h5 class="mb-3">Meters in this Zone</h5>
-
-    <div class="table-responsive">
-        <table class="table table-hover align-middle">
-            <thead>
-                <tr>
-                    <th>Meter Number</th>
-                    <th>Owner</th>
-                    <th>Status</th>
-                    <th>Last Reading</th>
-                    <th>Tariff Category</th>
-                </tr>
-            </thead>
-            <tbody>
-                @if (Model.Meters.Any())
-                {
-                    @foreach (var meter in Model.Meters)
-                    {
-                        <tr>
-                            <td>@meter.MeterNumber</td>
-                            <td>@meter.OwnerName</td>
-                            <td>@meter.Status</td>
-                            <td>@meter.LastReading.ToString("N2") kWh</td>
-                            <td>@meter.TariffCategory</td>
-                        </tr>
-                    }
-                }
-                else
-                {
-                    <tr>
-                        <td colspan="5" class="text-center text-muted">
-                            No meters are registered in this zone.
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-</div>
-
-<div class="card p-4">
-    <h5 class="mb-3">Users Assigned to this Zone</h5>
-
-    <div class="table-responsive">
-        <table class="table table-hover align-middle">
-            <thead>
-                <tr>
-                    <th>User ID</th>
-                    <th>Name</th>
-                    <th>Email</th>
-                    <th>Role</th>
-                    <th>Status</th>
-                </tr>
-            </thead>
-            <tbody>
-                @if (Model.Users.Any())
-                {
-                    @foreach (var user in Model.Users)
-                    {
-                        <tr>
-                            <td>@user.Id</td>
-                            <td>@user.Name</td>
-                            <td>@user.Email</td>
-                            <td>@user.Role</td>
-                            <td>@user.Status</td>
-                        </tr>
-                    }
-                }
-                else
-                {
-                    <tr>
-                        <td colspan="5" class="text-center text-muted">
-                            No users are assigned to this zone.
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-</div>
+}

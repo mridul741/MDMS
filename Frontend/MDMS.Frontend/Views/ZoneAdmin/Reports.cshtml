@@ -1,77 +1,116 @@
-@model MDMS.Frontend.ViewModels.ZoneReportsViewModel
+@using System.Text.Json
+@model MDMS.Frontend.Models.MeterReadingsResponseDto?
 
 @{
     Layout = "~/Views/Shared/_ZoneAdminLayout.cshtml";
-    ViewData["Title"] = "Zone Reports";
+    ViewData["Title"] = "Reports & Analytics";
+    var meters = ViewBag.Meters as IReadOnlyList<MDMS.Frontend.Models.MeterListItemDto> ?? Array.Empty<MDMS.Frontend.Models.MeterListItemDto>();
+    var range = (ViewBag.Range as string) ?? "Week";
+}
+
+@if (ViewBag.ApiError != null)
+{
+    <div class="alert alert-danger" role="alert">@ViewBag.ApiError</div>
 }
 
 <div class="dashboard-header">
     <div>
-        <h2>Zone Reports</h2>
-        <p>Review available consumption and meter statistics for @Model.Dashboard.ZoneName.</p>
+        <h2>Zone Reports & Analytics</h2>
+        <p>Energy usage trends by meter and date range.</p>
     </div>
-</div>
-
-<div class="stats-grid">
-    <div class="stat-card">
-        <div class="stat-label">Total Customers</div>
-        <div class="stat-value">@Model.TotalCustomers</div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-label">Total Meters</div>
-        <div class="stat-value">@Model.TotalMeters</div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-label">Active Meters</div>
-        <div class="stat-value">@Model.Dashboard.ActiveMetersCount</div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-label">Pending Alerts</div>
-        <div class="stat-value">@Model.Dashboard.PendingAlertsCount</div>
-    </div>
+    <button type="button" class="btn btn-sm btn-primary" onclick="window.print()">Print Report</button>
 </div>
 
 <div class="dashboard-section">
-    <h4>Consumption Summary</h4>
-    <table class="table">
-        <tbody>
-            <tr>
-                <th>Current Month Average Usage</th>
-                <td>@Model.Dashboard.CurrentMonthAvgUsageKwh.ToString("N2") kWh</td>
-            </tr>
-            <tr>
-                <th>Overall Average Usage</th>
-                <td>@Model.Dashboard.OverallAvgUsageKwh.ToString("N2") kWh</td>
-            </tr>
-        </tbody>
-    </table>
-</div>
-
-<div class="dashboard-section">
-    <h4>Consumption by Zone</h4>
-    <div class="table-responsive">
-        <table class="table">
-            <thead><tr><th>Zone</th><th>Average Consumption (kWh)</th></tr></thead>
-            <tbody>
-                @if (Model.ConsumptionByZone.Count == 0)
+    <form method="get" class="row g-2 align-items-end mb-3">
+        <div class="col-md-4">
+            <label class="form-label">Meter</label>
+            <select name="meterId" class="form-select form-select-sm">
+                @foreach (var m in meters)
                 {
-                    <tr><td colspan="2">No consumption data available.</td></tr>
+                    <option value="@m.Id" selected="@(Model?.MeterId == m.Id)">@m.MeterNumber — @m.OwnerName</option>
                 }
-                else
-                {
-                    @foreach (var item in Model.ConsumptionByZone)
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Range</label>
+            <select name="range" class="form-select form-select-sm">
+                <option value="Day" selected="@(range == "Day")">Day</option>
+                <option value="Week" selected="@(range == "Week")">Week</option>
+                <option value="Month" selected="@(range == "Month")">Month</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">From</label>
+            <input type="date" name="startDate" value="@ViewBag.StartDate" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">To</label>
+            <input type="date" name="endDate" value="@ViewBag.EndDate" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-sm btn-outline-primary w-100">Apply</button>
+        </div>
+    </form>
+
+    @if (Model != null)
+    {
+        <div style="height: 260px;">
+            <canvas id="zoneReportChart"></canvas>
+        </div>
+    }
+</div>
+
+@if (Model != null)
+{
+    <div class="dashboard-section">
+        <h4>Readings Summary (@Model.MeterNumber)</h4>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle">
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>Reading (kWh)</th>
+                        <th>Difference (kWh)</th>
+                        <th>Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model.Readings)
                     {
                         <tr>
-                            <td>@item.Label</td>
-                            <td>@item.Value.ToString("N2")</td>
+                            <td>@r.Timestamp.ToLocalTime().ToString("dd MMM yyyy HH:mm")</td>
+                            <td>@r.ReadingValue.ToString("N2")</td>
+                            <td>@r.Difference.ToString("N2")</td>
+                            <td>@r.Notes</td>
                         </tr>
                     }
-                }
-            </tbody>
-        </table>
+                </tbody>
+            </table>
+        </div>
     </div>
-</div>
+}
 
-<p class="text-muted">
-    Phase 1 supports viewing seeded statistics only. Report generation, date-based report filtering and downloads are not enabled.
-</p>
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script>
+        (() => {
+            const ctx = document.getElementById('zoneReportChart');
+            if (!ctx || typeof Chart === 'undefined') return;
+            const currentSeries = @Html.Raw(JsonSerializer.Serialize(Model?.CurrentPeriodSeries ?? Array.Empty<MDMS.Frontend.Models.ChartPointDto>()));
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: currentSeries.map(x => x.Label ?? x.label),
+                    datasets: [{
+                        label: 'Usage (kWh)',
+                        data: currentSeries.map(x => x.Value ?? x.value),
+                        borderColor: '#0d6efd',
+                        tension: 0.3
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        })();
+    </script>
+}

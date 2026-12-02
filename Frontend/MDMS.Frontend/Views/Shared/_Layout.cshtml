@@ -1,4 +1,4 @@
-﻿
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -83,6 +83,12 @@
                 </div>
 
                 <div class="topbar-actions">
+                    <div class="btn-group btn-group-sm me-2" role="group" aria-label="Role switcher">
+                        <a asp-controller="EndUser" asp-action="Dashboard" class="btn btn-primary">End User</a>
+                        <a asp-controller="ZoneAdmin" asp-action="Dashboard" class="btn btn-outline-secondary">Zone Admin</a>
+                        <a asp-controller="EnterpriseAdmin" asp-action="Dashboard" class="btn btn-outline-secondary">Enterprise</a>
+                    </div>
+                    <button type="button" id="themeToggle" class="theme-toggle" aria-label="Toggle theme">☾</button>
                     <a asp-controller="EndUser" asp-action="Notifications"
                        class="notification-button"
                        aria-label="Notifications">

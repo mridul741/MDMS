@@ -1,82 +1,78 @@
-@model List<MDMS.Frontend.ViewModels.NotificationsViewModel>
+@model IReadOnlyList<MDMS.Frontend.Models.NotificationDto>
 
 @{
-    ViewData["Title"] = "Notifications";
+    ViewData["Title"] = "Alerts & Notifications";
+    var unreadOnly = (ViewBag.UnreadOnly as bool?) ?? false;
+    var unreadCount = Model.Count(n => !n.IsRead);
+}
 
-    var totalNotifications = Model.Count;
-    var unreadNotifications = Model.Count(n => !n.IsRead);
-    var readNotifications = Model.Count(n => n.IsRead);
+@if (ViewBag.ApiError != null)
+{
+    <div class="alert alert-danger" role="alert">
+        @ViewBag.ApiError
+    </div>
 }
 
 <div class="dashboard-header">
     <div>
-        <h2>Notifications</h2>
-        <p>View your account and electricity service notifications.</p>
+        <h2>Alerts & Notifications</h2>
+        <p>Stay updated about your electricity account and meter activity.</p>
+    </div>
+    <div class="btn-group btn-group-sm">
+        <a asp-action="Notifications" asp-route-unreadOnly="false" class="btn btn-outline-primary @(!unreadOnly ? "active" : "")">All</a>
+        <a asp-action="Notifications" asp-route-unreadOnly="true" class="btn btn-outline-primary @(unreadOnly ? "active" : "")">Unread</a>
     </div>
 </div>
 
 <div class="stats-grid">
     <div class="stat-card">
-        <div class="stat-label">Total Notifications</div>
-        <div class="stat-value">@totalNotifications</div>
+        <div class="stat-label">Displayed Notifications</div>
+        <div class="stat-value">@Model.Count</div>
+        <div class="stat-description">From Backend API</div>
     </div>
-
     <div class="stat-card">
         <div class="stat-label">Unread</div>
-        <div class="stat-value">@unreadNotifications</div>
-    </div>
-
-    <div class="stat-card">
-        <div class="stat-label">Read</div>
-        <div class="stat-value">@readNotifications</div>
+        <div class="stat-value">@unreadCount</div>
+        <div class="stat-description">Require your attention</div>
     </div>
 </div>
 
 <div class="dashboard-section">
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-        <h4>Recent Notifications</h4>
-
-        <a asp-action="Notifications"
-           asp-route-unreadOnly="true"
-           class="btn btn-outline-primary">
-            Show Unread
-        </a>
-
-        <a asp-action="Notifications"
-           class="btn btn-outline-secondary">
-            Show All
-        </a>
-    </div>
-
-    @if (Model.Any())
+    <h4>Recent Notifications</h4>
+    @if (!Model.Any())
     {
-        <div class="table-responsive mt-3">
-            <table class="table">
+        <div class="alert alert-info mb-0">No notifications found.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
                 <thead>
                     <tr>
-                        <th>Title</th>
+                        <th>Notification</th>
                         <th>Category</th>
-                        <th>Message</th>
-                        <th>Date</th>
+                        <th>Timestamp</th>
                         <th>Status</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach (var notification in Model.OrderByDescending(n => n.Timestamp))
+                    @foreach (var item in Model)
                     {
-                        <tr>
-                            <td>@notification.Title</td>
-                            <td>@notification.Category</td>
-                            <td>@notification.Message</td>
-                            <td>@notification.Timestamp.ToString("dd MMM yyyy HH:mm")</td>
+                        <tr class="@(!item.IsRead ? "table-active" : "")">
                             <td>
-                                @if (notification.IsRead)
+                                <strong>@item.Title</strong><br />
+                                <small class="text-muted">@item.Message</small>
+                            </td>
+                            <td>@item.Category</td>
+                            <td>@item.Timestamp.ToLocalTime().ToString("dd MMM yyyy HH:mm")</td>
+                            <td>
+                                @if (item.IsRead)
                                 {
                                     <span class="badge bg-success">Read</span>
                                 }
                                 else
                                 {
-                                    <span class="badge bg-warning text-dark">Unread</span>
+                                    <span class="badge bg-primary">Unread</span>
                                 }
                             </td>
                         </tr>
@@ -85,20 +81,4 @@
             </table>
         </div>
     }
-    else
-    {
-        <p class="text-muted mt-3">There are no notifications to display.</p>
-    }
-</div>
-
-<div class="dashboard-section">
-    <h4>Notification Preferences</h4>
-
-    <p class="text-muted">
-        Your current notification preferences are available in your profile.
-    </p>
-
-    <a asp-action="Profile" class="btn btn-outline-primary">
-        View Profile Settings
-    </a>
 </div>

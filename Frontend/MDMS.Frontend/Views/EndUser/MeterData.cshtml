@@ -1,117 +1,126 @@
-@model MDMS.Frontend.ViewModels.MeterDataViewModel
+@using System.Text.Json
+@model MDMS.Frontend.Models.MeterReadingsResponseDto?
 
 @{
     ViewData["Title"] = "Meter Data";
+    var range = (ViewBag.Range as string) ?? Model?.Range ?? "Week";
+}
+
+@if (ViewBag.ApiError != null)
+{
+    <div class="alert alert-danger" role="alert">
+        @ViewBag.ApiError
+    </div>
 }
 
 <div class="dashboard-header">
     <div>
-        <h2>Meter Data</h2>
-        <p>View your meter readings and consumption history.</p>
+        <h2>Meter Data @(Model != null ? $"— {Model.MeterNumber}" : "")</h2>
+        <p>Monitor your electricity meter readings and compare current vs. previous periods.</p>
     </div>
 </div>
 
-<div class="dashboard-section">
-    <h4>Meter Information</h4>
+@if (Model != null)
+{
+    <div class="dashboard-section">
+        <form method="get" class="row g-2 align-items-end mb-3">
+            <input type="hidden" name="meterId" value="@Model.MeterId" />
+            <div class="col-md-3">
+                <label class="form-label">Range</label>
+                <select name="range" class="form-select form-select-sm">
+                    <option value="Day" selected="@(range == "Day")">Day</option>
+                    <option value="Week" selected="@(range == "Week")">Week</option>
+                    <option value="Month" selected="@(range == "Month")">Month</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Start Date</label>
+                <input type="date" name="startDate" value="@ViewBag.StartDate" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">End Date</label>
+                <input type="date" name="endDate" value="@ViewBag.EndDate" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-sm btn-primary w-100">Apply</button>
+            </div>
+        </form>
 
-    <div class="stats-grid">
-        <div class="stat-card">
-            <div class="stat-label">Meter Number</div>
-            <div class="stat-value">@Model.MeterNumber</div>
-        </div>
-
-        <div class="stat-card">
-            <div class="stat-label">Meter ID</div>
-            <div class="stat-value">@Model.MeterId</div>
-        </div>
-
-        <div class="stat-card">
-            <div class="stat-label">Selected Range</div>
-            <div class="stat-value">@Model.Range</div>
-        </div>
-    </div>
-
-    <p class="text-muted mt-3">
-        Period: @Model.StartDate.ToString("dd MMM yyyy")
-        - @Model.EndDate.ToString("dd MMM yyyy")
-    </p>
-</div>
-
-<div class="dashboard-section">
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-        <h4>Consumption Overview</h4>
-
-        <div class="d-flex gap-2">
-            <a asp-action="MeterData" asp-route-range="Day"
-               class="btn btn-outline-primary">Day</a>
-
-            <a asp-action="MeterData" asp-route-range="Week"
-               class="btn btn-outline-primary">Week</a>
-
-            <a asp-action="MeterData" asp-route-range="Month"
-               class="btn btn-outline-primary">Month</a>
+        <div style="height: 280px;">
+            <canvas id="meterComparisonChart"></canvas>
         </div>
     </div>
 
-    @if (Model.CurrentPeriodSeries.Any())
-    {
-        <div class="table-responsive mt-3">
-            <table class="table">
-                <thead>
-                    <tr>
-                        <th>Period</th>
-                        <th>Consumption (kWh)</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var point in Model.CurrentPeriodSeries)
-                    {
+    <div class="dashboard-section">
+        <h4>Meter Readings (@Model.Readings.Count)</h4>
+        @if (!Model.Readings.Any())
+        {
+            <div class="alert alert-info mb-0">No readings found for the selected range.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-sm align-middle">
+                    <thead>
                         <tr>
-                            <td>@point.Label</td>
-                            <td>@point.Value.ToString("N2")</td>
+                            <th>Timestamp</th>
+                            <th>Reading (kWh)</th>
+                            <th>Difference (kWh)</th>
+                            <th>Notes</th>
                         </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    }
-    else
-    {
-        <p class="text-muted mt-3">No consumption summary is available for this period.</p>
-    }
-</div>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Model.Readings)
+                        {
+                            <tr>
+                                <td>@row.Timestamp.ToLocalTime().ToString("dd MMM yyyy HH:mm")</td>
+                                <td>@row.ReadingValue.ToString("N2")</td>
+                                <td>@row.Difference.ToString("N2")</td>
+                                <td>@row.Notes</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+}
 
-<div class="dashboard-section">
-    <h4>Meter Reading History</h4>
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script>
+        (() => {
+            const ctx = document.getElementById('meterComparisonChart');
+            if (!ctx || typeof Chart === 'undefined') return;
 
-    @if (Model.Readings.Any())
-    {
-        <div class="table-responsive">
-            <table class="table">
-                <thead>
-                    <tr>
-                        <th>Date</th>
-                        <th>Meter Reading (kWh)</th>
-                        <th>Consumption (kWh)</th>
-                        <th>Notes</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var reading in Model.Readings)
-                    {
-                        <tr>
-                            <td>@reading.Timestamp.ToString("dd MMM yyyy HH:mm")</td>
-                            <td>@reading.ReadingValue.ToString("N2")</td>
-                            <td>@reading.Difference.ToString("N2")</td>
-                            <td>@reading.Notes</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    }
-    else
-    {
-        <p class="text-muted">No meter readings are available for this period.</p>
-    }
-</div>
+            const currentSeries = @Html.Raw(JsonSerializer.Serialize(Model?.CurrentPeriodSeries ?? Array.Empty<MDMS.Frontend.Models.ChartPointDto>()));
+            const previousSeries = @Html.Raw(JsonSerializer.Serialize(Model?.PreviousPeriodSeries ?? Array.Empty<MDMS.Frontend.Models.ChartPointDto>()));
+
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: currentSeries.map(x => x.Label ?? x.label),
+                    datasets: [
+                        {
+                            label: 'Current Period (kWh)',
+                            data: currentSeries.map(x => x.Value ?? x.value),
+                            borderColor: '#0d6efd',
+                            tension: 0.3
+                        },
+                        {
+                            label: 'Previous Period (kWh)',
+                            data: previousSeries.map(x => x.Value ?? x.value),
+                            borderColor: '#6c757d',
+                            borderDash: [5, 5],
+                            tension: 0.3
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+        })();
+    </script>
+}
