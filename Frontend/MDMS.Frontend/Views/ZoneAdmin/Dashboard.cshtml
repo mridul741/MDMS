@@ -1,0 +1,84 @@
+
+@{
+    Layout = "~/Views/Shared/_ZoneAdminLayout.cshtml";
+    ViewData["Title"] = "Zone Dashboard";
+}
+
+<div class="dashboard-header">
+    <div>
+        <h2>Zone Dashboard</h2>
+        <p>Overview of electricity services and activities in your assigned zone.</p>
+    </div>
+    <span class="badge bg-primary">Zone 1</span>
+</div>
+
+<div class="dashboard-info">
+    <span>Zone: Zone 1</span>
+    <span>Administrator: Zone Admin</span>
+    <span>Last Updated: 02 Dec 2026</span>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-label">Total Meters</div>
+        <div class="stat-value">150</div>
+        <div class="stat-description">Registered meters</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Active Meters</div>
+        <div class="stat-value">142</div>
+        <div class="stat-description">Currently active</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Total Customers</div>
+        <div class="stat-value">120</div>
+        <div class="stat-description">Registered customers</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Pending Alerts</div>
+        <div class="stat-value">8</div>
+        <div class="stat-description">Require attention</div>
+    </div>
+</div>
+
+<div class="dashboard-section">
+    <h4>Zone Consumption Overview</h4>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Period</th>
+                <th>Consumption</th>
+                <th>Previous Period</th>
+                <th>Change</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>November 2026</td>
+                <td>18,450 kWh</td>
+                <td>17,920 kWh</td>
+                <td>+2.96%</td>
+            </tr>
+            <tr>
+                <td>October 2026</td>
+                <td>17,920 kWh</td>
+                <td>17,500 kWh</td>
+                <td>+2.40%</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<div class="dashboard-section">
+    <h4>Recent Zone Activity</h4>
+    <table class="table">
+        <thead>
+            <tr><th>Activity</th><th>Reference</th><th>Date</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+            <tr><td>New meter registered</td><td>MTR015</td><td>02 Dec 2026</td><td>Completed</td></tr>
+            <tr><td>Meter reading received</td><td>MTR021</td><td>01 Dec 2026</td><td>Completed</td></tr>
+            <tr><td>Meter inspection alert</td><td>MTR008</td><td>01 Dec 2026</td><td>Pending</td></tr>
+        </tbody>
+    </table>
+</div>

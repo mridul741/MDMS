@@ -1,0 +1,50 @@
+
+@{
+    ViewData["Title"] = "Enterprise Settings";
+    Layout = "~/Views/Shared/_EnterpriseAdminLayout.cshtml";
+}
+
+<div class="page-header mb-4">
+    <h2>Enterprise Settings</h2>
+    <p class="text-muted">View system-wide configuration details.</p>
+</div>
+
+<div class="card p-4 mb-4">
+    <h5>Organization Information</h5>
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label class="form-label">Organization Name</label>
+            <input class="form-control" value="MDMS Utilities" disabled />
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Administrator Email</label>
+            <input class="form-control" value="admin@mdms.in" disabled />
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Total Zones</label>
+            <input class="form-control" value="4" disabled />
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">System Status</label>
+            <input class="form-control" value="Operational" disabled />
+        </div>
+    </div>
+</div>
+
+<div class="card p-4">
+    <h5>System Preferences</h5>
+    <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" checked disabled />
+        <label class="form-check-label">System alert notifications</label>
+    </div>
+    <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" checked disabled />
+        <label class="form-check-label">Meter status monitoring</label>
+    </div>
+    <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" disabled />
+        <label class="form-check-label">Scheduled report notifications</label>
+    </div>
+    <button class="btn btn-primary" disabled>Save Settings</button>
+    <small class="text-muted d-block mt-2">Configuration changes are not enabled in Phase 1.</small>
+</div>

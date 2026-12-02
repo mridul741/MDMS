@@ -1,0 +1,137 @@
+
+@{
+    ViewData["Title"] = "Meter Data";
+}
+
+<div class="dashboard-header">
+    <div>
+        <h2>Meter Data</h2>
+        <p>Monitor your electricity meter readings and consumption history.</p>
+    </div>
+</div>
+
+<div class="dashboard-section">
+    <h4>Meter Information</h4>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-label">Meter Number</div>
+            <div class="stat-value">MTR001</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-label">Meter Type</div>
+            <div class="stat-value">Smart Meter</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-label">Meter Status</div>
+            <div class="stat-value">
+                <span class="badge bg-success">Active</span>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-label">Installation Date</div>
+            <div class="stat-value">15 Jan 2025</div>
+        </div>
+    </div>
+</div>
+
+<div class="dashboard-section">
+    <h4>Current Meter Reading</h4>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-label">Latest Reading</div>
+            <div class="stat-value">12,695.8 kWh</div>
+            <div class="stat-description">Recorded on 30 Nov 2026</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-label">Previous Reading</div>
+            <div class="stat-value">12,450.0 kWh</div>
+            <div class="stat-description">Recorded on 31 Oct 2026</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-label">Monthly Consumption</div>
+            <div class="stat-value">245.8 kWh</div>
+            <div class="stat-description">November 2026</div>
+        </div>
+    </div>
+</div>
+
+<div class="dashboard-section">
+    <h4>Meter Reading History</h4>
+
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Reading Date</th>
+                    <th>Reading (kWh)</th>
+                    <th>Previous Reading (kWh)</th>
+                    <th>Consumption (kWh)</th>
+                    <th>Reading Type</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                <tr>
+                    <td>30 Nov 2026</td>
+                    <td>12,695.8</td>
+                    <td>12,450.0</td>
+                    <td>245.8</td>
+                    <td>Smart Meter</td>
+                </tr>
+
+                <tr>
+                    <td>31 Oct 2026</td>
+                    <td>12,450.0</td>
+                    <td>12,210.5</td>
+                    <td>239.5</td>
+                    <td>Smart Meter</td>
+                </tr>
+
+                <tr>
+                    <td>30 Sep 2026</td>
+                    <td>12,210.5</td>
+                    <td>11,985.2</td>
+                    <td>225.3</td>
+                    <td>Smart Meter</td>
+                </tr>
+
+                <tr>
+                    <td>31 Aug 2026</td>
+                    <td>11,985.2</td>
+                    <td>11,760.0</td>
+                    <td>225.2</td>
+                    <td>Smart Meter</td>
+                </tr>
+
+                <tr>
+                    <td>31 Jul 2026</td>
+                    <td>11,760.0</td>
+                    <td>11,520.4</td>
+                    <td>239.6</td>
+                    <td>Smart Meter</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="dashboard-section">
+    <h4>Reading Information</h4>
+
+    <p>
+        Meter readings and consumption records displayed here are sample
+        data for the Phase 1 frontend.
+    </p>
+
+    <p class="text-muted">
+        Live meter readings and automatic data synchronization are not
+        included in this phase.
+    </p>
+</div>

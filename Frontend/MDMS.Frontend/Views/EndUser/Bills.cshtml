@@ -1,0 +1,108 @@
+
+@{
+    ViewData["Title"] = "Bills & Payments";
+}
+
+<div class="dashboard-header">
+    <div>
+        <h2>Bills & Payments</h2>
+        <p>View your electricity bills and payment history.</p>
+    </div>
+</div>
+
+<div class="dashboard-section">
+    <h4>Current Bill</h4>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-label">Bill Amount</div>
+            <div class="stat-value">₹1,850.00</div>
+            <div class="stat-description">November 2026</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-label">Due Date</div>
+            <div class="stat-value">05 Dec 2026</div>
+            <div class="stat-description">Payment deadline</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-label">Payment Status</div>
+            <div class="stat-value">Pending</div>
+            <div class="stat-description">Awaiting payment</div>
+        </div>
+    </div>
+</div>
+
+<div class="dashboard-section">
+    <h4>Bill History</h4>
+
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Bill Month</th>
+                    <th>Bill Date</th>
+                    <th>Due Date</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                <tr>
+                    <td>November 2026</td>
+                    <td>01 Dec 2026</td>
+                    <td>05 Dec 2026</td>
+                    <td>₹1,850.00</td>
+                    <td><span class="badge bg-warning text-dark">Pending</span></td>
+                    <td>
+                        <button class="btn btn-sm btn-primary" disabled>
+                            View Details
+                        </button>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td>October 2026</td>
+                    <td>01 Nov 2026</td>
+                    <td>05 Nov 2026</td>
+                    <td>₹1,620.00</td>
+                    <td><span class="badge bg-success">Paid</span></td>
+                    <td>
+                        <button class="btn btn-sm btn-secondary" disabled>
+                            View Details
+                        </button>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td>September 2026</td>
+                    <td>01 Oct 2026</td>
+                    <td>05 Oct 2026</td>
+                    <td>₹1,740.00</td>
+                    <td><span class="badge bg-success">Paid</span></td>
+                    <td>
+                        <button class="btn btn-sm btn-secondary" disabled>
+                            View Details
+                        </button>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td>August 2026</td>
+                    <td>01 Sep 2026</td>
+                    <td>05 Sep 2026</td>
+                    <td>₹1,920.00</td>
+                    <td><span class="badge bg-danger">Overdue</span></td>
+                    <td>
+                        <button class="btn btn-sm btn-secondary" disabled>
+                            View Details
+                        </button>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>

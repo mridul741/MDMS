@@ -1,0 +1,164 @@
+
+@{
+    ViewData["Title"] = "Alerts & Notifications";
+}
+
+<div class="dashboard-header">
+    <div>
+        <h2>Alerts & Notifications</h2>
+        <p>Stay updated about your electricity account and meter activity.</p>
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-label">Total Notifications</div>
+        <div class="stat-value">5</div>
+        <div class="stat-description">Recent notifications</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-label">Unread Notifications</div>
+        <div class="stat-value">3</div>
+        <div class="stat-description">Require your attention</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-label">Important Alerts</div>
+        <div class="stat-value">2</div>
+        <div class="stat-description">Account-related alerts</div>
+    </div>
+</div>
+
+<div class="dashboard-section">
+    <h4>Recent Notifications</h4>
+
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Notification</th>
+                    <th>Category</th>
+                    <th>Date</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                <tr>
+                    <td>
+                        <strong>November Bill Generated</strong>
+                        <br />
+                        Your November electricity bill of ₹1,850 has been generated.
+                    </td>
+                    <td>Billing</td>
+                    <td>01 Dec 2026</td>
+                    <td><span class="badge bg-warning text-dark">Medium</span></td>
+                    <td><span class="badge bg-primary">Unread</span></td>
+                </tr>
+
+                <tr>
+                    <td>
+                        <strong>Payment Reminder</strong>
+                        <br />
+                        Your electricity bill payment is due on 05 Dec 2026.
+                    </td>
+                    <td>Payment</td>
+                    <td>02 Dec 2026</td>
+                    <td><span class="badge bg-danger">High</span></td>
+                    <td><span class="badge bg-primary">Unread</span></td>
+                </tr>
+
+                <tr>
+                    <td>
+                        <strong>Meter Reading Updated</strong>
+                        <br />
+                        Your latest meter reading is 12,695.8 kWh.
+                    </td>
+                    <td>Meter</td>
+                    <td>30 Nov 2026</td>
+                    <td><span class="badge bg-info text-dark">Low</span></td>
+                    <td><span class="badge bg-primary">Unread</span></td>
+                </tr>
+
+                <tr>
+                    <td>
+                        <strong>October Payment Received</strong>
+                        <br />
+                        Your payment of ₹1,620 was successfully recorded.
+                    </td>
+                    <td>Payment</td>
+                    <td>05 Nov 2026</td>
+                    <td><span class="badge bg-info text-dark">Low</span></td>
+                    <td><span class="badge bg-success">Read</span></td>
+                </tr>
+
+                <tr>
+                    <td>
+                        <strong>Account Information Updated</strong>
+                        <br />
+                        Your account information was updated.
+                    </td>
+                    <td>Account</td>
+                    <td>01 Nov 2026</td>
+                    <td><span class="badge bg-info text-dark">Low</span></td>
+                    <td><span class="badge bg-success">Read</span></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="dashboard-section">
+    <h4>Notification Preferences</h4>
+
+    <p>These are display-only preferences for Phase 1.</p>
+
+    <form>
+        <div class="mb-3 form-check">
+            <input type="checkbox"
+                   class="form-check-input"
+                   id="emailNotifications"
+                   checked
+                   disabled />
+
+            <label class="form-check-label" for="emailNotifications">
+                Email Notifications
+            </label>
+        </div>
+
+        <div class="mb-3 form-check">
+            <input type="checkbox"
+                   class="form-check-input"
+                   id="smsNotifications"
+                   checked
+                   disabled />
+
+            <label class="form-check-label" for="smsNotifications">
+                SMS Notifications
+            </label>
+        </div>
+
+        <div class="mb-3 form-check">
+            <input type="checkbox"
+                   class="form-check-input"
+                   id="billReminders"
+                   checked
+                   disabled />
+
+            <label class="form-check-label" for="billReminders">
+                Bill Payment Reminders
+            </label>
+        </div>
+
+        <button type="button" class="btn btn-primary" disabled>
+            Save Preferences
+        </button>
+    </form>
+</div>
+
+<p class="text-muted">
+    Notification records and preferences are sample data.
+    Actual email/SMS delivery and preference updates are not included in Phase 1.
+</p>

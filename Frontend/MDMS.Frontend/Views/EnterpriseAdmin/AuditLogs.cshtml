@@ -1,0 +1,26 @@
+
+@{
+    ViewData["Title"] = "Audit Logs";
+    Layout = "~/Views/Shared/_EnterpriseAdminLayout.cshtml";
+}
+
+<div class="page-header mb-4">
+    <h2>Audit Logs</h2>
+    <p class="text-muted">Review recorded activities across the MDMS platform.</p>
+</div>
+
+<div class="card p-4">
+    <h5 class="mb-3">Recent System Activities</h5>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead><tr><th>Log ID</th><th>User</th><th>Role</th><th>Activity</th><th>Module</th><th>Timestamp</th></tr></thead>
+            <tbody>
+                <tr><td>LOG001</td><td>Admin User</td><td>Enterprise Admin</td><td>Viewed zone summary</td><td>Zones</td><td>02 Dec 2026 09:15</td></tr>
+                <tr><td>LOG002</td><td>Ravi Kumar</td><td>Zone Admin</td><td>Viewed meter details</td><td>Meters</td><td>02 Dec 2026 09:05</td></tr>
+                <tr><td>LOG003</td><td>Priya Sharma</td><td>Zone Admin</td><td>Reviewed alert</td><td>Alerts</td><td>01 Dec 2026 16:40</td></tr>
+                <tr><td>LOG004</td><td>Admin User</td><td>Enterprise Admin</td><td>Viewed user list</td><td>Users</td><td>01 Dec 2026 15:20</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <small class="text-muted">These are sample audit entries for the frontend preview.</small>
+</div>

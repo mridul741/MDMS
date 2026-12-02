@@ -1,0 +1,75 @@
+
+@model MDMS.Frontend.ViewModels.EndUserDashboardViewModel
+
+@{
+    ViewData["Title"] = "End User Dashboard";
+}
+
+<div class="dashboard-header">
+    <div>
+        <h2>Welcome, @(Model?.CustomerName ?? "Customer")!</h2>
+        <p>Here's an overview of your electricity consumption and account.</p>
+    </div>
+    <span class="dashboard-date">@DateTime.Now.ToString("dd MMM yyyy")</span>
+</div>
+
+<div class="dashboard-info">
+    <span>Zone: @(Model?.ZoneName ?? "—")</span>
+    <span>Meter: @(Model?.MeterNumber ?? "—")</span>
+    <span>Last synced: @(Model?.LastSyncedAt?.ToString("dd MMM yyyy, hh:mm tt") ?? "—")</span>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-label">Current Consumption</div>
+        <div class="stat-value">
+            @(Model == null ? "—" : $"{Model.CurrentConsumption:N1} kWh")
+        </div>
+        <div class="stat-description">Current billing period</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-label">Current Month Bill</div>
+        <div class="stat-value">
+            @(Model == null ? "—" : $"₹{Model.CurrentMonthBill:N2}")
+        </div>
+        <div class="stat-description">
+            Due: @(Model?.BillDueDate?.ToString("dd MMM yyyy") ?? "—")
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-label">Outstanding Balance</div>
+        <div class="stat-value">
+            @(Model == null ? "—" : $"₹{Model.OutstandingBalance:N2}")
+        </div>
+        <div class="stat-description">Unpaid balance</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-label">Last Payment</div>
+        <div class="stat-value">
+            @(Model == null ? "—" : $"₹{Model.LastPayment:N2}")
+        </div>
+        <div class="stat-description">
+            @(Model?.LastPaymentDate?.ToString("dd MMM yyyy") ?? "No payment information")
+        </div>
+    </div>
+</div>
+
+<div class="dashboard-section">
+    <h4>Energy Consumption</h4>
+    <p>Consumption trends will be loaded from the Backend API.</p>
+    <div class="chart-placeholder">
+        Energy consumption chart
+    </div>
+</div>
+
+<div class="dashboard-section">
+    <h4>Quick Actions</h4>
+    <div class="quick-actions">
+        <a asp-controller="EndUser" asp-action="Bills" class="quick-action">View Bill History</a>
+        <a asp-controller="EndUser" asp-action="MeterData" class="quick-action">View Detailed Usage</a>
+        <a asp-controller="EndUser" asp-action="Notifications" class="quick-action">Manage Notifications</a>
+    </div>
+</div>
