@@ -1,3 +1,4 @@
+@model MDMS.Frontend.ViewModels.MeterDetailViewModel
 
 @{
     Layout = "~/Views/Shared/_ZoneAdminLayout.cshtml";
@@ -7,7 +8,7 @@
 <div class="dashboard-header">
     <div>
         <h2>Meter Details</h2>
-        <p>Detailed information and reading history for MTR001.</p>
+        <p>Meter information and reading history for @Model.MeterNumber.</p>
     </div>
     <a asp-action="Meters" class="btn btn-outline-primary">Back to Meters</a>
 </div>
@@ -16,45 +17,54 @@
     <h4>Meter Information</h4>
     <table class="table">
         <tbody>
-            <tr><th>Meter Number</th><td>MTR001</td></tr>
-            <tr><th>Customer</th><td>Ananya Rao</td></tr>
-            <tr><th>Customer ID</th><td>CUST001</td></tr>
-            <tr><th>Meter Type</th><td>Smart Meter</td></tr>
-            <tr><th>Zone</th><td>Zone 1</td></tr>
-            <tr><th>Installation Date</th><td>15 Jan 2025</td></tr>
-            <tr><th>Status</th><td><span class="badge bg-success">Active</span></td></tr>
+            <tr><th>Meter ID</th><td>@Model.Id</td></tr>
+            <tr><th>Meter Number</th><td>@Model.MeterNumber</td></tr>
+            <tr><th>Customer</th><td>@Model.OwnerName</td></tr>
+            <tr><th>Customer ID</th><td>@Model.OwnerId</td></tr>
+            <tr><th>Zone</th><td>@Model.ZoneName</td></tr>
+            <tr><th>Address</th><td>@Model.Address</td></tr>
+            <tr><th>Tariff Category</th><td>@Model.TariffCategory</td></tr>
+            <tr><th>Installation Date</th><td>@Model.InstalledDate.ToString("dd MMM yyyy")</td></tr>
+            <tr><th>Status</th><td>@Model.Status</td></tr>
         </tbody>
     </table>
 </div>
 
-<div class="dashboard-section">
-    <h4>Reading Summary</h4>
-    <div class="stats-grid">
-        <div class="stat-card">
-            <div class="stat-label">Latest Reading</div>
-            <div class="stat-value">12,695.8 kWh</div>
-        </div>
-        <div class="stat-card">
-            <div class="stat-label">Previous Reading</div>
-            <div class="stat-value">12,450 kWh</div>
-        </div>
-        <div class="stat-card">
-            <div class="stat-label">Consumption</div>
-            <div class="stat-value">245.8 kWh</div>
-        </div>
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-label">Latest Reading</div>
+        <div class="stat-value">@Model.LastReading.ToString("N2")</div>
+        <div class="stat-description">kWh</div>
     </div>
 </div>
 
 <div class="dashboard-section">
-    <h4>Reading History</h4>
-    <table class="table">
-        <thead><tr><th>Date</th><th>Reading</th><th>Consumption</th><th>Source</th></tr></thead>
-        <tbody>
-            <tr><td>30 Nov 2026</td><td>12,695.8</td><td>245.8 kWh</td><td>Smart Meter</td></tr>
-            <tr><td>31 Oct 2026</td><td>12,450.0</td><td>239.5 kWh</td><td>Smart Meter</td></tr>
-            <tr><td>30 Sep 2026</td><td>12,210.5</td><td>225.3 kWh</td><td>Smart Meter</td></tr>
-        </tbody>
-    </table>
+    <h4>Recent Reading History</h4>
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr><th>Date</th><th>Reading (kWh)</th><th>Difference (kWh)</th><th>Notes</th></tr>
+            </thead>
+            <tbody>
+                @if (Model.RecentReadings.Count == 0)
+                {
+                    <tr><td colspan="4">No reading history available.</td></tr>
+                }
+                else
+                {
+                    @foreach (var reading in Model.RecentReadings)
+                    {
+                        <tr>
+                            <td>@reading.Timestamp.ToString("dd MMM yyyy HH:mm")</td>
+                            <td>@reading.ReadingValue.ToString("N2")</td>
+                            <td>@reading.Difference.ToString("N2")</td>
+                            <td>@(string.IsNullOrWhiteSpace(reading.Notes) ? "—" : reading.Notes)</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
 </div>
 
-<p class="text-muted">Sample meter data. Meter updates and reading corrections are not enabled in Phase 1.</p>
+<p class="text-muted">Meter information is read-only in Phase 1. Reading corrections and meter updates are not enabled.</p>

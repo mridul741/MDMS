@@ -1,3 +1,4 @@
+@model MDMS.Frontend.ViewModels.EnterpriseAlertsResponseViewModel
 
 @{
     ViewData["Title"] = "Enterprise Alerts";
@@ -10,16 +11,88 @@
 </div>
 
 <div class="card p-4">
-    <h5 class="mb-3">Recent Alerts</h5>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="mb-0">Enterprise Alerts</h5>
+        <span class="text-muted">Total: @Model.TotalCount</span>
+    </div>
+
     <div class="table-responsive">
         <table class="table table-hover align-middle">
-            <thead><tr><th>Alert ID</th><th>Description</th><th>Zone</th><th>Date</th><th>Severity</th><th>Status</th></tr></thead>
+            <thead>
+                <tr>
+                    <th>Alert ID</th>
+                    <th>Description</th>
+                    <th>Zone</th>
+                    <th>Meter</th>
+                    <th>Date</th>
+                    <th>Severity</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
             <tbody>
-                <tr><td>ALT001</td><td>Meter communication failure</td><td>Zone 1</td><td>02 Dec 2026</td><td><span class="badge bg-danger">High</span></td><td>Open</td></tr>
-                <tr><td>ALT002</td><td>Unusual consumption detected</td><td>Zone 2</td><td>01 Dec 2026</td><td><span class="badge bg-warning text-dark">Medium</span></td><td>Open</td></tr>
-                <tr><td>ALT003</td><td>Low battery warning</td><td>Zone 4</td><td>30 Nov 2026</td><td><span class="badge bg-info text-dark">Low</span></td><td>Under Review</td></tr>
-                <tr><td>ALT004</td><td>Reading unavailable</td><td>Zone 3</td><td>29 Nov 2026</td><td><span class="badge bg-warning text-dark">Medium</span></td><td>Open</td></tr>
+                @if (Model.Items.Any())
+                {
+                    @foreach (var alert in Model.Items)
+                    {
+                        <tr>
+                            <td>@alert.Id</td>
+                            <td>
+                                <strong>@alert.Title</strong>
+                                <div class="small text-muted">@alert.Message</div>
+                            </td>
+                            <td>@alert.ZoneName</td>
+                            <td>@(alert.MeterNumber ?? "N/A")</td>
+                            <td>@alert.Timestamp.ToString("dd MMM yyyy HH:mm")</td>
+                            <td>
+                                @if (alert.Severity.Equals("Critical", StringComparison.OrdinalIgnoreCase) ||
+                                     alert.Severity.Equals("High", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    <span class="badge bg-danger">@alert.Severity</span>
+                                }
+                                else if (alert.Severity.Equals("Medium", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    <span class="badge bg-warning text-dark">@alert.Severity</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-info text-dark">@alert.Severity</span>
+                                }
+                            </td>
+                            <td>@alert.Status</td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="7" class="text-center text-muted">
+                            No alerts are available.
+                        </td>
+                    </tr>
+                }
             </tbody>
         </table>
     </div>
+
+    @if (Model.PageSize > 0 && Model.TotalCount > Model.PageSize)
+    {
+        var totalPages = (int)Math.Ceiling((double)Model.TotalCount / Model.PageSize);
+        var currentPage = (int)(ViewBag.Page ?? 1);
+
+        <div class="d-flex justify-content-between align-items-center mt-3">
+            <span class="text-muted">Page @currentPage of @totalPages</span>
+            <div>
+                @if (currentPage > 1)
+                {
+                    <a asp-action="Alerts" asp-route-page="@(currentPage - 1)"
+                       class="btn btn-outline-primary btn-sm">Previous</a>
+                }
+                @if (currentPage < totalPages)
+                {
+                    <a asp-action="Alerts" asp-route-page="@(currentPage + 1)"
+                       class="btn btn-outline-primary btn-sm">Next</a>
+                }
+            </div>
+        </div>
+    }
 </div>

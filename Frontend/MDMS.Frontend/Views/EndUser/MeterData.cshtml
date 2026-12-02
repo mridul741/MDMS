@@ -1,3 +1,4 @@
+@model MDMS.Frontend.ViewModels.MeterDataViewModel
 
 @{
     ViewData["Title"] = "Meter Data";
@@ -6,7 +7,7 @@
 <div class="dashboard-header">
     <div>
         <h2>Meter Data</h2>
-        <p>Monitor your electricity meter readings and consumption history.</p>
+        <p>View your meter readings and consumption history.</p>
     </div>
 </div>
 
@@ -16,122 +17,101 @@
     <div class="stats-grid">
         <div class="stat-card">
             <div class="stat-label">Meter Number</div>
-            <div class="stat-value">MTR001</div>
+            <div class="stat-value">@Model.MeterNumber</div>
         </div>
 
         <div class="stat-card">
-            <div class="stat-label">Meter Type</div>
-            <div class="stat-value">Smart Meter</div>
+            <div class="stat-label">Meter ID</div>
+            <div class="stat-value">@Model.MeterId</div>
         </div>
 
         <div class="stat-card">
-            <div class="stat-label">Meter Status</div>
-            <div class="stat-value">
-                <span class="badge bg-success">Active</span>
-            </div>
-        </div>
-
-        <div class="stat-card">
-            <div class="stat-label">Installation Date</div>
-            <div class="stat-value">15 Jan 2025</div>
+            <div class="stat-label">Selected Range</div>
+            <div class="stat-value">@Model.Range</div>
         </div>
     </div>
+
+    <p class="text-muted mt-3">
+        Period: @Model.StartDate.ToString("dd MMM yyyy")
+        - @Model.EndDate.ToString("dd MMM yyyy")
+    </p>
 </div>
 
 <div class="dashboard-section">
-    <h4>Current Meter Reading</h4>
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <h4>Consumption Overview</h4>
 
-    <div class="stats-grid">
-        <div class="stat-card">
-            <div class="stat-label">Latest Reading</div>
-            <div class="stat-value">12,695.8 kWh</div>
-            <div class="stat-description">Recorded on 30 Nov 2026</div>
-        </div>
+        <div class="d-flex gap-2">
+            <a asp-action="MeterData" asp-route-range="Day"
+               class="btn btn-outline-primary">Day</a>
 
-        <div class="stat-card">
-            <div class="stat-label">Previous Reading</div>
-            <div class="stat-value">12,450.0 kWh</div>
-            <div class="stat-description">Recorded on 31 Oct 2026</div>
-        </div>
+            <a asp-action="MeterData" asp-route-range="Week"
+               class="btn btn-outline-primary">Week</a>
 
-        <div class="stat-card">
-            <div class="stat-label">Monthly Consumption</div>
-            <div class="stat-value">245.8 kWh</div>
-            <div class="stat-description">November 2026</div>
+            <a asp-action="MeterData" asp-route-range="Month"
+               class="btn btn-outline-primary">Month</a>
         </div>
     </div>
+
+    @if (Model.CurrentPeriodSeries.Any())
+    {
+        <div class="table-responsive mt-3">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Period</th>
+                        <th>Consumption (kWh)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var point in Model.CurrentPeriodSeries)
+                    {
+                        <tr>
+                            <td>@point.Label</td>
+                            <td>@point.Value.ToString("N2")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <p class="text-muted mt-3">No consumption summary is available for this period.</p>
+    }
 </div>
 
 <div class="dashboard-section">
     <h4>Meter Reading History</h4>
 
-    <div class="table-responsive">
-        <table class="table">
-            <thead>
-                <tr>
-                    <th>Reading Date</th>
-                    <th>Reading (kWh)</th>
-                    <th>Previous Reading (kWh)</th>
-                    <th>Consumption (kWh)</th>
-                    <th>Reading Type</th>
-                </tr>
-            </thead>
-
-            <tbody>
-                <tr>
-                    <td>30 Nov 2026</td>
-                    <td>12,695.8</td>
-                    <td>12,450.0</td>
-                    <td>245.8</td>
-                    <td>Smart Meter</td>
-                </tr>
-
-                <tr>
-                    <td>31 Oct 2026</td>
-                    <td>12,450.0</td>
-                    <td>12,210.5</td>
-                    <td>239.5</td>
-                    <td>Smart Meter</td>
-                </tr>
-
-                <tr>
-                    <td>30 Sep 2026</td>
-                    <td>12,210.5</td>
-                    <td>11,985.2</td>
-                    <td>225.3</td>
-                    <td>Smart Meter</td>
-                </tr>
-
-                <tr>
-                    <td>31 Aug 2026</td>
-                    <td>11,985.2</td>
-                    <td>11,760.0</td>
-                    <td>225.2</td>
-                    <td>Smart Meter</td>
-                </tr>
-
-                <tr>
-                    <td>31 Jul 2026</td>
-                    <td>11,760.0</td>
-                    <td>11,520.4</td>
-                    <td>239.6</td>
-                    <td>Smart Meter</td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-</div>
-
-<div class="dashboard-section">
-    <h4>Reading Information</h4>
-
-    <p>
-        Meter readings and consumption records displayed here are sample
-        data for the Phase 1 frontend.
-    </p>
-
-    <p class="text-muted">
-        Live meter readings and automatic data synchronization are not
-        included in this phase.
-    </p>
+    @if (Model.Readings.Any())
+    {
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Meter Reading (kWh)</th>
+                        <th>Consumption (kWh)</th>
+                        <th>Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var reading in Model.Readings)
+                    {
+                        <tr>
+                            <td>@reading.Timestamp.ToString("dd MMM yyyy HH:mm")</td>
+                            <td>@reading.ReadingValue.ToString("N2")</td>
+                            <td>@reading.Difference.ToString("N2")</td>
+                            <td>@reading.Notes</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <p class="text-muted">No meter readings are available for this period.</p>
+    }
 </div>

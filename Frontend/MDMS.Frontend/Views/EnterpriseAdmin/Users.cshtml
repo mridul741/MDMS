@@ -1,3 +1,4 @@
+@model MDMS.Frontend.ViewModels.EnterpriseUsersResponseViewModel
 
 @{
     ViewData["Title"] = "User and Role Management";
@@ -9,19 +10,87 @@
     <p class="text-muted">View registered users and their assigned roles.</p>
 </div>
 
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="card p-3">
+            <p class="text-muted mb-1">Active Users</p>
+            <h3>@Model.ActiveCount</h3>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card p-3">
+            <p class="text-muted mb-1">Deactivated Users</p>
+            <h3>@Model.DeactivatedCount</h3>
+        </div>
+    </div>
+</div>
+
 <div class="card p-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
-        <h5 class="mb-0">System Users</h5>
-        <button class="btn btn-primary" disabled title="Available in a future phase">Add User</button>
+        <div>
+            <h5 class="mb-1">System Users</h5>
+            <small class="text-muted">Data year: @Model.SelectedYear</small>
+        </div>
+        <button class="btn btn-primary" disabled title="Not available in Phase 1">
+            Add User
+        </button>
     </div>
+
+    <form method="get" asp-action="Users" class="row g-2 mb-4">
+        <div class="col-sm-4 col-md-3">
+            <label for="year" class="form-label">Year</label>
+            <input type="number" class="form-control" id="year" name="year"
+                   value="@Model.SelectedYear" min="2000" max="2100" />
+        </div>
+        <div class="col-sm-4 col-md-3 d-flex align-items-end">
+            <button type="submit" class="btn btn-outline-primary">Apply</button>
+        </div>
+    </form>
+
     <div class="table-responsive">
         <table class="table table-hover align-middle">
-            <thead><tr><th>User ID</th><th>Name</th><th>Email</th><th>Role</th><th>Assigned Zone</th><th>Status</th></tr></thead>
+            <thead>
+                <tr>
+                    <th>User ID</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Assigned Zone</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
             <tbody>
-                <tr><td>EA001</td><td>Admin User</td><td>admin@mdms.in</td><td>Enterprise Admin</td><td>All Zones</td><td><span class="badge bg-success">Active</span></td></tr>
-                <tr><td>ZA001</td><td>Ravi Kumar</td><td>ravi.kumar@mdms.in</td><td>Zone Admin</td><td>Zone 1</td><td><span class="badge bg-success">Active</span></td></tr>
-                <tr><td>ZA002</td><td>Priya Sharma</td><td>priya.sharma@mdms.in</td><td>Zone Admin</td><td>Zone 2</td><td><span class="badge bg-success">Active</span></td></tr>
-                <tr><td>CU001</td><td>Ananya Rao</td><td>ananya.rao@mdms.in</td><td>End User</td><td>Zone 1</td><td><span class="badge bg-success">Active</span></td></tr>
+                @if (Model.AllUsers.Any())
+                {
+                    @foreach (var user in Model.AllUsers)
+                    {
+                        <tr>
+                            <td>@user.Id</td>
+                            <td>@user.Name</td>
+                            <td>@user.Email</td>
+                            <td>@user.Role</td>
+                            <td>@(string.IsNullOrWhiteSpace(user.ZoneName) ? "All Zones" : user.ZoneName)</td>
+                            <td>
+                                @if (user.Status.Equals("Active", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    <span class="badge bg-success">@user.Status</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">@user.Status</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="6" class="text-center text-muted">
+                            No users are available.
+                        </td>
+                    </tr>
+                }
             </tbody>
         </table>
     </div>

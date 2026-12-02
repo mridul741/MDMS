@@ -1,7 +1,13 @@
+@model MDMS.Frontend.ViewModels.EnterpriseMetersResponseViewModel
 
 @{
     ViewData["Title"] = "Meter Management";
     Layout = "~/Views/Shared/_EnterpriseAdminLayout.cshtml";
+
+    int currentPage = ViewBag.Page ?? 1;
+    int totalPages = (int)Math.Ceiling(
+        (double)Model.Meters.TotalCount /
+        Math.Max(Model.Meters.PageSize, 1));
 }
 
 <div class="page-header mb-4">
@@ -11,18 +17,82 @@
 
 <div class="card p-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
-        <h5 class="mb-0">All Meters</h5>
-        <button class="btn btn-primary" disabled title="Available in a future phase">Add Meter</button>
+        <div>
+            <h5 class="mb-1">All Meters</h5>
+            <small class="text-muted">Total: @Model.Meters.TotalCount meters</small>
+        </div>
+        <button class="btn btn-primary" disabled title="Not available in Phase 1">
+            Add Meter
+        </button>
     </div>
+
     <div class="table-responsive">
         <table class="table table-hover align-middle">
-            <thead><tr><th>Meter ID</th><th>Customer</th><th>Zone</th><th>Installation Date</th><th>Last Reading</th><th>Status</th></tr></thead>
+            <thead>
+                <tr>
+                    <th>Meter ID</th>
+                    <th>Meter Number</th>
+                    <th>Customer</th>
+                    <th>Zone</th>
+                    <th>Last Reading</th>
+                    <th>Tariff Category</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
             <tbody>
-                <tr><td>MTR001</td><td>Ananya Rao</td><td>Zone 1</td><td>12 Jan 2025</td><td>245.8 kWh</td><td><span class="badge bg-success">Active</span></td></tr>
-                <tr><td>MTR002</td><td>Rahul Das</td><td>Zone 2</td><td>18 Feb 2025</td><td>198.2 kWh</td><td><span class="badge bg-success">Active</span></td></tr>
-                <tr><td>MTR003</td><td>Neha Singh</td><td>Zone 3</td><td>05 Mar 2025</td><td>0 kWh</td><td><span class="badge bg-danger">Inactive</span></td></tr>
-                <tr><td>MTR004</td><td>Vikram Nair</td><td>Zone 4</td><td>21 Apr 2025</td><td>310.5 kWh</td><td><span class="badge bg-success">Active</span></td></tr>
+                @if (Model.Meters.Items.Any())
+                {
+                    @foreach (var meter in Model.Meters.Items)
+                    {
+                        <tr>
+                            <td>@meter.Id</td>
+                            <td>@meter.MeterNumber</td>
+                            <td>@meter.OwnerName</td>
+                            <td>@meter.ZoneName</td>
+                            <td>@meter.LastReading.ToString("N2") kWh</td>
+                            <td>@meter.TariffCategory</td>
+                            <td>
+                                @if (meter.Status.Equals("Active", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    <span class="badge bg-success">@meter.Status</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">@meter.Status</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="7" class="text-center text-muted">
+                            No meters are available.
+                        </td>
+                    </tr>
+                }
             </tbody>
         </table>
     </div>
+
+    @if (totalPages > 1)
+    {
+        <div class="d-flex justify-content-between align-items-center mt-3">
+            <span class="text-muted">Page @currentPage of @totalPages</span>
+            <div>
+                @if (currentPage > 1)
+                {
+                    <a href="@Url.Action("Meters", new { page = currentPage - 1 })"
+                       class="btn btn-outline-primary btn-sm">Previous</a>
+                }
+
+                @if (currentPage < totalPages)
+                {
+                    <a href="@Url.Action("Meters", new { page = currentPage + 1 })"
+                       class="btn btn-outline-primary btn-sm">Next</a>
+                }
+            </div>
+        </div>
+    }
 </div>

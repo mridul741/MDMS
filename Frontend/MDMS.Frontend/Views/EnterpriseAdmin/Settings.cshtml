@@ -1,3 +1,4 @@
+@model MDMS.Frontend.ViewModels.EnterpriseSettingsViewModel
 
 @{
     ViewData["Title"] = "Enterprise Settings";
@@ -10,41 +11,59 @@
 </div>
 
 <div class="card p-4 mb-4">
-    <h5>Organization Information</h5>
+    <h5 class="mb-3">System Configuration</h5>
+
     <div class="row g-3">
         <div class="col-md-6">
-            <label class="form-label">Organization Name</label>
-            <input class="form-control" value="MDMS Utilities" disabled />
+            <label class="form-label">Data Retention (Days)</label>
+            <input class="form-control" value="@Model.DataRetentionDays" disabled />
         </div>
+
         <div class="col-md-6">
-            <label class="form-label">Administrator Email</label>
-            <input class="form-control" value="admin@mdms.in" disabled />
+            <label class="form-label">Automatic Logout (Minutes)</label>
+            <input class="form-control" value="@Model.AutoLogoutMinutes" disabled />
         </div>
+
         <div class="col-md-6">
-            <label class="form-label">Total Zones</label>
-            <input class="form-control" value="4" disabled />
+            <label class="form-label">Audit Log Retention (Days)</label>
+            <input class="form-control" value="@Model.AuditLogRetentionDays" disabled />
         </div>
+
         <div class="col-md-6">
-            <label class="form-label">System Status</label>
-            <input class="form-control" value="Operational" disabled />
+            <label class="form-label">Time Zone</label>
+            <input class="form-control" value="@Model.TimeZone" disabled />
+        </div>
+
+        <div class="col-md-6">
+            <label class="form-label">Default Language</label>
+            <input class="form-control" value="@Model.DefaultLanguage" disabled />
+        </div>
+
+        <div class="col-md-6">
+            <label class="form-label">Currency</label>
+            <input class="form-control" value="@Model.Currency" disabled />
         </div>
     </div>
 </div>
 
 <div class="card p-4">
-    <h5>System Preferences</h5>
+    <h5 class="mb-3">Default Notification Preferences</h5>
+
     <div class="form-check mb-3">
-        <input class="form-check-input" type="checkbox" checked disabled />
-        <label class="form-check-label">System alert notifications</label>
+        <input class="form-check-input" type="checkbox"
+               checked="@Model.DefaultEmailNotifications" disabled />
+        <label class="form-check-label">Default email notifications</label>
     </div>
+
     <div class="form-check mb-3">
-        <input class="form-check-input" type="checkbox" checked disabled />
-        <label class="form-check-label">Meter status monitoring</label>
+        <input class="form-check-input" type="checkbox"
+               checked="@Model.DefaultSmsNotifications" disabled />
+        <label class="form-check-label">Default SMS notifications</label>
     </div>
-    <div class="form-check mb-3">
-        <input class="form-check-input" type="checkbox" disabled />
-        <label class="form-check-label">Scheduled report notifications</label>
-    </div>
+
     <button class="btn btn-primary" disabled>Save Settings</button>
-    <small class="text-muted d-block mt-2">Configuration changes are not enabled in Phase 1.</small>
+
+    <small class="text-muted d-block mt-2">
+        Configuration changes are not enabled in Phase 1.
+    </small>
 </div>
