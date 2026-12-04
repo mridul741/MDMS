@@ -10,10 +10,12 @@ namespace MDMS.Frontend.Controllers;
 public sealed class AuthController : Controller
 {
     private readonly IAuthApiClient _authApiClient;
+    private readonly IWebHostEnvironment _environment;
 
-    public AuthController(IAuthApiClient authApiClient)
+    public AuthController(IAuthApiClient authApiClient, IWebHostEnvironment environment)
     {
         _authApiClient = authApiClient;
+        _environment = environment;
     }
 
     [HttpGet("/login")]
@@ -125,7 +127,20 @@ public sealed class AuthController : Controller
     public IActionResult CheckEmail()
     {
         ViewBag.Email = TempData["ResetEmail"] as string ?? "user@mdms.local";
+        ViewBag.IsDevelopment = _environment.IsDevelopment();
         return View();
+    }
+
+    [HttpGet("/dev-mailbox")]
+    public async Task<IActionResult> DevMailbox(CancellationToken ct = default)
+    {
+        if (!_environment.IsDevelopment())
+        {
+            return NotFound();
+        }
+
+        var messages = await _authApiClient.GetDevMailboxAsync(ct);
+        return View(messages);
     }
 
     [HttpGet("/reset-password/{token?}")]

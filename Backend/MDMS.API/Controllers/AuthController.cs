@@ -1,5 +1,6 @@
 using MDMS.Application.DTOs.Auth;
 using MDMS.Application.Interfaces;
+using MDMS.Infrastructure.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -11,11 +12,28 @@ public sealed class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
     private readonly ICurrentUserService _currentUserService;
+    private readonly IHostEnvironment _environment;
 
-    public AuthController(IAuthService authService, ICurrentUserService currentUserService)
+    public AuthController(
+        IAuthService authService,
+        ICurrentUserService currentUserService,
+        IHostEnvironment environment)
     {
         _authService = authService;
         _currentUserService = currentUserService;
+        _environment = environment;
+    }
+
+    [AllowAnonymous]
+    [HttpGet("dev-mailbox")]
+    public IActionResult GetDevMailbox()
+    {
+        if (!_environment.IsDevelopment())
+        {
+            return NotFound();
+        }
+
+        return Ok(DevMailboxStore.GetAll());
     }
 
     [AllowAnonymous]

@@ -16,6 +16,14 @@ public sealed record LoginResultDto(
 
 public sealed record ApiAuthOutcome(bool Success, string? ErrorMessage, LoginResultDto? Data = null);
 
+public sealed record DevEmailMessageDto(
+    string ToEmail,
+    string Subject,
+    string Body,
+    string EmailType,
+    string? ActionPath,
+    DateTime SentAtUtc);
+
 public interface IAuthApiClient
 {
     Task<ApiAuthOutcome> LoginAsync(string email, string password, CancellationToken ct = default);
@@ -23,6 +31,7 @@ public interface IAuthApiClient
     Task<ApiAuthOutcome> ForgotPasswordAsync(string email, CancellationToken ct = default);
     Task<ApiAuthOutcome> ResetPasswordAsync(string email, string token, string newPassword, CancellationToken ct = default);
     Task<ApiAuthOutcome> ChangePasswordAsync(string currentPassword, string newPassword, CancellationToken ct = default);
+    Task<IReadOnlyList<DevEmailMessageDto>> GetDevMailboxAsync(CancellationToken ct = default);
 }
 
 public sealed class AuthApiClient : IAuthApiClient
@@ -98,6 +107,19 @@ public sealed class AuthApiClient : IAuthApiClient
 
         var detail = await ExtractProblemDetailAsync(response, ct);
         return new ApiAuthOutcome(false, detail ?? "Unable to change password.");
+    }
+
+    public async Task<IReadOnlyList<DevEmailMessageDto>> GetDevMailboxAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            var items = await _httpClient.GetFromJsonAsync<IReadOnlyList<DevEmailMessageDto>>("api/auth/dev-mailbox", ct);
+            return items ?? Array.Empty<DevEmailMessageDto>();
+        }
+        catch
+        {
+            return Array.Empty<DevEmailMessageDto>();
+        }
     }
 
     private static async Task<string?> ExtractProblemDetailAsync(HttpResponseMessage response, CancellationToken ct)
