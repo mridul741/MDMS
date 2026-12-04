@@ -1,4 +1,5 @@
 using MDMS.Application.DTOs.Crud;
+using MDMS.Application.DTOs.Operations;
 using MDMS.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -13,17 +14,20 @@ public sealed class MetersController : ControllerBase
     private readonly IEndUserReadService _endUserReadService;
     private readonly IZoneAdminReadService _zoneAdminReadService;
     private readonly ICrudWriteService _crudWriteService;
+    private readonly IOperationsService _operationsService;
     private readonly ICurrentUserService _currentUser;
 
     public MetersController(
         IEndUserReadService endUserReadService,
         IZoneAdminReadService zoneAdminReadService,
         ICrudWriteService crudWriteService,
+        IOperationsService operationsService,
         ICurrentUserService currentUser)
     {
         _endUserReadService = endUserReadService;
         _zoneAdminReadService = zoneAdminReadService;
         _crudWriteService = crudWriteService;
+        _operationsService = operationsService;
         _currentUser = currentUser;
     }
 
@@ -36,6 +40,8 @@ public sealed class MetersController : ControllerBase
         [FromQuery] string? status = null,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,
+        [FromQuery] string? sortBy = null,
+        [FromQuery] string? sortDir = null,
         CancellationToken cancellationToken = default)
     {
         var user = await RequireActiveUserAsync(cancellationToken);
@@ -51,7 +57,7 @@ public sealed class MetersController : ControllerBase
         }
 
         var result = await _zoneAdminReadService.GetMetersAsync(
-            scope, effectiveZoneId, search, status, page, pageSize, cancellationToken);
+            scope, effectiveZoneId, search, status, page, pageSize, sortBy, sortDir, cancellationToken);
         return Ok(result);
     }
 
@@ -106,6 +112,17 @@ public sealed class MetersController : ControllerBase
     {
         var actor = await RequireActiveUserAsync(cancellationToken);
         var result = await _crudWriteService.UpdateMeterStatusAsync(id, request, actor, cancellationToken);
+        return Ok(result);
+    }
+
+    [Authorize(Policy = "ZoneAdminOrEnterprise")]
+    [HttpPost("bulk-deactivate")]
+    public async Task<IActionResult> BulkDeactivateMeters(
+        [FromBody] BulkDeactivateRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var actor = await RequireActiveUserAsync(cancellationToken);
+        var result = await _operationsService.BulkDeactivateMetersAsync(request, actor, cancellationToken);
         return Ok(result);
     }
 

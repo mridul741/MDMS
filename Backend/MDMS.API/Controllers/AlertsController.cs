@@ -26,6 +26,9 @@ public sealed class AlertsController : ControllerBase
         [FromQuery] string? status = null,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20,
+        [FromQuery] string? search = null,
+        [FromQuery] string? sortBy = null,
+        [FromQuery] string? sortDir = null,
         CancellationToken cancellationToken = default)
     {
         var user = await _currentUser.GetCurrentUserAsync(cancellationToken)
@@ -47,7 +50,7 @@ public sealed class AlertsController : ControllerBase
         }
 
         var result = await _zoneAdminReadService.GetAlertsAsync(
-            scope, effectiveZoneId, severity, status, page, pageSize, cancellationToken);
+            scope, effectiveZoneId, severity, status, page, pageSize, search, sortBy, sortDir, cancellationToken);
         return Ok(result);
     }
 }

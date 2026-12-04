@@ -27,9 +27,15 @@ public sealed class UsersController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetUsers(
         [FromQuery] int? year = null,
+        [FromQuery] string? search = null,
+        [FromQuery] string? role = null,
+        [FromQuery] string? status = null,
+        [FromQuery] string? sortBy = null,
+        [FromQuery] string? sortDir = null,
         CancellationToken cancellationToken = default)
     {
-        var result = await _enterpriseAdminReadService.GetUsersAsync(year, cancellationToken);
+        var result = await _enterpriseAdminReadService.GetUsersAsync(
+            year, search, role, status, sortBy, sortDir, cancellationToken);
         return Ok(result);
     }
 

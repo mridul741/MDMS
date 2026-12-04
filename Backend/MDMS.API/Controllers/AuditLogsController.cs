@@ -24,10 +24,12 @@ public sealed class AuditLogsController : ControllerBase
         [FromQuery] DateTime? toDate = null,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20,
+        [FromQuery] string? sortBy = null,
+        [FromQuery] string? sortDir = null,
         CancellationToken cancellationToken = default)
     {
         var result = await _enterpriseAdminReadService.GetAuditLogsAsync(
-            user, status, fromDate, toDate, page, pageSize, cancellationToken);
+            user, status, fromDate, toDate, page, pageSize, sortBy, sortDir, cancellationToken);
         return Ok(result);
     }
 }
