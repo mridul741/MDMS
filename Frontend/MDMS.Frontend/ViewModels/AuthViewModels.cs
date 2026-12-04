@@ -27,6 +27,10 @@ public sealed class ForgotPasswordViewModel
 
 public sealed class ResetPasswordViewModel
 {
+    [Required(ErrorMessage = "Email address is required.")]
+    [EmailAddress(ErrorMessage = "Enter a valid email address.")]
+    public string Email { get; set; } = string.Empty;
+
     public string Token { get; set; } = "demo-token";
 
     [Required(ErrorMessage = "New password is required.")]

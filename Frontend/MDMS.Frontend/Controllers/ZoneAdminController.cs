@@ -1,9 +1,11 @@
 using MDMS.Frontend.Models;
 using MDMS.Frontend.Services.ApiClient;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MDMS.Frontend.Controllers
 {
+    [Authorize(Roles = "ZoneAdmin")]
     public class ZoneAdminController : Controller
     {
         private readonly IMdmsApiClient _apiClient;
