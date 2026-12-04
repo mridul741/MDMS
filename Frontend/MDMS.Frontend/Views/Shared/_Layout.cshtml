@@ -119,18 +119,40 @@
                 <div class="topbar-actions">
                     <button type="button" id="themeToggle" class="theme-toggle" aria-label="Toggle theme">☾</button>
 
-                    @if (role == "Customer")
-                    {
-                        <a asp-controller="EndUser" asp-action="Notifications" class="notification-button" aria-label="Notifications">♧</a>
-                    }
-                    else if (role == "ZoneAdmin")
-                    {
-                        <a asp-controller="ZoneAdmin" asp-action="Alerts" class="notification-button" aria-label="Alerts">♧</a>
-                    }
-                    else
-                    {
-                        <a asp-controller="EnterpriseAdmin" asp-action="Alerts" class="notification-button" aria-label="Alerts">♧</a>
-                    }
+                    <div class="dropdown d-inline-block">
+                        <button type="button"
+                                id="headerNotificationBell"
+                                class="notification-button position-relative border-0 bg-transparent"
+                                data-bs-toggle="dropdown"
+                                aria-expanded="false"
+                                aria-label="Notifications">
+                            ♧
+                            <span id="headerUnreadBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none" style="font-size: 0.65rem;">0</span>
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end p-0 shadow" style="width: 320px; max-height: 380px; overflow-y: auto;" aria-labelledby="headerNotificationBell">
+                            <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
+                                <strong class="small">Notifications</strong>
+                                <button type="button" id="headerMarkAllReadBtn" class="btn btn-link btn-sm p-0 text-decoration-none">Mark all read</button>
+                            </div>
+                            <div id="headerNotificationList" class="list-group list-group-flush">
+                                <div class="p-3 text-muted small">Loading notifications...</div>
+                            </div>
+                            <div class="p-2 border-top text-center">
+                                @if (role == "Customer")
+                                {
+                                    <a asp-controller="EndUser" asp-action="Notifications" class="small text-decoration-none">View all notifications</a>
+                                }
+                                else if (role == "ZoneAdmin")
+                                {
+                                    <a asp-controller="ZoneAdmin" asp-action="Alerts" class="small text-decoration-none">View Zone Alerts</a>
+                                }
+                                else
+                                {
+                                    <a asp-controller="EnterpriseAdmin" asp-action="Alerts" class="small text-decoration-none">View Enterprise Alerts</a>
+                                }
+                            </div>
+                        </div>
+                    </div>
                     <a href="/profile" class="topbar-profile" aria-label="Profile & Security" title="Profile & Security">@avatarInitial</a>
 
                     <form action="/logout" method="post" class="d-inline ms-2">
@@ -195,6 +217,70 @@
                     }
                 });
             });
+
+            const badge = document.getElementById('headerUnreadBadge');
+            const listEl = document.getElementById('headerNotificationList');
+            const markAllBtn = document.getElementById('headerMarkAllReadBtn');
+
+            async function loadHeaderNotifications() {
+                if (!listEl || !badge) return;
+                try {
+                    const res = await fetch('/notifications/feed', { credentials: 'same-origin' });
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    const unread = data.unreadCount ?? data.UnreadCount ?? 0;
+                    const items = data.items ?? data.Items ?? [];
+
+                    if (unread > 0) {
+                        badge.textContent = unread > 99 ? '99+' : unread;
+                        badge.classList.remove('d-none');
+                    } else {
+                        badge.classList.add('d-none');
+                    }
+
+                    if (!items.length) {
+                        listEl.innerHTML = '<div class="p-3 text-muted small">No notifications.</div>';
+                        return;
+                    }
+
+                    listEl.innerHTML = items.slice(0, 6).map(n => {
+                        const id = n.id ?? n.Id;
+                        const title = n.title ?? n.Title ?? '';
+                        const msg = n.message ?? n.Message ?? '';
+                        const isRead = n.isRead ?? n.IsRead ?? false;
+                        return `<div class="list-group-item ${isRead ? '' : 'bg-light'}">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <div>
+                                    <div class="fw-semibold small">${title}</div>
+                                    <div class="text-muted" style="font-size: 0.78rem;">${msg}</div>
+                                </div>
+                                ${isRead ? '' : `<button type="button" class="btn btn-link btn-sm p-0 text-decoration-none header-mark-read" data-id="${id}">Read</button>`}
+                            </div>
+                        </div>`;
+                    }).join('');
+
+                    listEl.querySelectorAll('.header-mark-read').forEach(btn => {
+                        btn.addEventListener('click', async (e) => {
+                            e.stopPropagation();
+                            const id = btn.dataset.id;
+                            await fetch(`/notifications/${id}/read`, { method: 'POST', credentials: 'same-origin' });
+                            loadHeaderNotifications();
+                        });
+                    });
+                } catch {
+                    // Ignore transient notification fetch errors
+                }
+            }
+
+            if (markAllBtn) {
+                markAllBtn.addEventListener('click', async (e) => {
+                    e.stopPropagation();
+                    await fetch('/notifications/read-all', { method: 'POST', credentials: 'same-origin' });
+                    loadHeaderNotifications();
+                });
+            }
+
+            loadHeaderNotifications();
         })();
     </script>
     @await RenderSectionAsync("Scripts", required: false)

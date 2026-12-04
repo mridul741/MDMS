@@ -1,9 +1,16 @@
-﻿@using System.Text.Json
-@model MDMS.Frontend.Models.EnterpriseDashboardDto?
+@using System.Text.Json
+@using MDMS.Frontend.Models
+@model EnterpriseDashboardDto?
 
 @{
     ViewData["Title"] = "Enterprise Dashboard";
     Layout = "~/Views/Shared/_Layout.cshtml";
+    var mapMarkers = ViewBag.MapMarkers as IReadOnlyList<ZoneMapMarkerDto> ?? Array.Empty<ZoneMapMarkerDto>();
+    var googleMapsKey = ViewBag.GoogleMapsApiKey as string ?? string.Empty;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 }
 
 @if (ViewBag.ApiError != null)
@@ -22,6 +29,17 @@
         <div class="col-md-4"><div class="card p-3 h-100"><p class="text-muted mb-1">Total Zones</p><h3>@Model.TotalZones</h3><span class="text-success">All registered zones</span></div></div>
         <div class="col-md-4"><div class="card p-3 h-100"><p class="text-muted mb-1">Total Meters</p><h3>@Model.TotalMeters</h3><span class="text-success">Across all zones</span></div></div>
         <div class="col-md-4"><div class="card p-3 h-100"><p class="text-muted mb-1">Critical Alerts</p><h3>@Model.CriticalAlertsCount</h3><span class="text-danger">Requires attention</span></div></div>
+    </div>
+
+    <div class="card p-4 mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h5 class="mb-0">Enterprise Zone Geographical Map</h5>
+                <small class="text-muted">Click a zone marker to inspect customer count, monthly consumption, and critical alerts.</small>
+            </div>
+            <span class="badge bg-secondary" id="mapProviderBadge">Loading map...</span>
+        </div>
+        <div id="enterpriseZoneMap" style="height: 360px; border-radius: 8px; background: #e9ecef;"></div>
     </div>
 
     <div class="card p-4 mb-4">
@@ -51,7 +69,7 @@
                             <tr>
                                 <td><strong>@a.Title</strong><br /><small class="text-muted">@a.Message</small></td>
                                 <td>@a.ZoneName</td>
-                                <td>@(a.MeterNumber ?? "â€”")</td>
+                                <td>@(a.MeterNumber ?? "—")</td>
                                 <td><span class="badge bg-danger">@a.Status</span></td>
                                 <td>@a.Timestamp.ToLocalTime().ToString("dd MMM yyyy HH:mm")</td>
                             </tr>
@@ -65,23 +83,121 @@
 
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
         (() => {
             const ctx = document.getElementById('enterpriseAvgConsumptionChart');
-            if (!ctx || typeof Chart === 'undefined') return;
-            const points = @Html.Raw(JsonSerializer.Serialize(Model?.AvgConsumptionPerZone ?? Array.Empty<MDMS.Frontend.Models.ChartPointDto>()));
-            new Chart(ctx, {
-                type: 'bar',
-                data: {
-                    labels: points.map(x => x.Label ?? x.label),
-                    datasets: [{
-                        label: 'Avg Consumption (kWh)',
-                        data: points.map(x => x.Value ?? x.value),
-                        backgroundColor: 'rgba(13, 110, 253, 0.75)'
-                    }]
-                },
-                options: { responsive: true, maintainAspectRatio: false }
-            });
+            if (ctx && typeof Chart !== 'undefined') {
+                const points = @Html.Raw(JsonSerializer.Serialize(Model?.AvgConsumptionPerZone ?? Array.Empty<ChartPointDto>()));
+                new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: points.map(x => x.Label ?? x.label),
+                        datasets: [{
+                            label: 'Avg Consumption (kWh)',
+                            data: points.map(x => x.Value ?? x.value),
+                            backgroundColor: 'rgba(13, 110, 253, 0.75)'
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false }
+                });
+            }
+
+            const mapEl = document.getElementById('enterpriseZoneMap');
+            const badge = document.getElementById('mapProviderBadge');
+            if (!mapEl) return;
+
+            const markers = @Html.Raw(JsonSerializer.Serialize(mapMarkers));
+            const googleKey = @Html.Raw(JsonSerializer.Serialize(googleMapsKey));
+            let leafletInitialized = false;
+
+            function buildPopupHtml(m) {
+                const name = m.Name ?? m.name ?? 'Zone';
+                const code = m.Code ?? m.code ?? '';
+                const customers = m.CustomerCount ?? m.customerCount ?? 0;
+                const kwh = Number(m.MonthlyConsumptionKwh ?? m.monthlyConsumptionKwh ?? 0).toFixed(2);
+                const alerts = m.CriticalAlertCount ?? m.criticalAlertCount ?? 0;
+                return `<div>
+                    <strong>${name}</strong> <small class="text-muted">(${code})</small><br/>
+                    <span>Customers: <strong>${customers}</strong></span><br/>
+                    <span>Monthly Consumption: <strong>${kwh} kWh</strong></span><br/>
+                    <span>Critical Alerts: <strong class="${alerts > 0 ? 'text-danger' : 'text-success'}">${alerts}</strong></span>
+                </div>`;
+            }
+
+            function renderLeafletFallback() {
+                if (leafletInitialized) return;
+                leafletInitialized = true;
+                if (badge) badge.textContent = 'Leaflet / OpenStreetMap';
+                if (typeof L === 'undefined') {
+                    mapEl.innerHTML = '<div class="p-4 text-muted">Map library unavailable offline. Zones loaded: ' + markers.length + '</div>';
+                    return;
+                }
+
+                const map = L.map(mapEl).setView([20.5937, 78.9629], 5);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '&copy; OpenStreetMap contributors'
+                }).addTo(map);
+
+                const bounds = [];
+                markers.forEach((m, idx) => {
+                    const lat = m.Latitude ?? m.latitude ?? (28.6139 - idx * 3.2);
+                    const lng = m.Longitude ?? m.longitude ?? (77.2090 + idx * 1.8);
+                    const alerts = m.CriticalAlertCount ?? m.criticalAlertCount ?? 0;
+                    const color = alerts > 0 ? '#dc3545' : '#198754';
+                    const marker = L.circleMarker([lat, lng], {
+                        radius: 10,
+                        color,
+                        fillColor: color,
+                        fillOpacity: 0.75
+                    }).addTo(map);
+                    marker.bindPopup(buildPopupHtml(m));
+                    bounds.push([lat, lng]);
+                });
+                if (bounds.length > 0) {
+                    map.fitBounds(bounds, { padding: [30, 30], maxZoom: 7 });
+                }
+            }
+
+            if (googleKey && googleKey.trim().length > 0) {
+                window.gm_authFailure = () => renderLeafletFallback();
+                window.initEnterpriseGoogleMap = () => {
+                    try {
+                        if (!window.google || !window.google.maps) {
+                            renderLeafletFallback();
+                            return;
+                        }
+                        if (badge) badge.textContent = 'Google Maps';
+                        const map = new google.maps.Map(mapEl, {
+                            center: { lat: 20.5937, lng: 78.9629 },
+                            zoom: 5
+                        });
+                        const infoWindow = new google.maps.InfoWindow();
+                        markers.forEach((m, idx) => {
+                            const lat = m.Latitude ?? m.latitude ?? (28.6139 - idx * 3.2);
+                            const lng = m.Longitude ?? m.longitude ?? (77.2090 + idx * 1.8);
+                            const gmMarker = new google.maps.Marker({
+                                position: { lat, lng },
+                                map,
+                                title: m.Name ?? m.name ?? 'Zone'
+                            });
+                            gmMarker.addListener('click', () => {
+                                infoWindow.setContent(buildPopupHtml(m));
+                                infoWindow.open(map, gmMarker);
+                            });
+                        });
+                    } catch {
+                        renderLeafletFallback();
+                    }
+                };
+                const script = document.createElement('script');
+                script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(googleKey)}&callback=initEnterpriseGoogleMap`;
+                script.async = true;
+                script.onerror = () => renderLeafletFallback();
+                document.head.appendChild(script);
+            } else {
+                renderLeafletFallback();
+            }
         })();
     </script>
 }

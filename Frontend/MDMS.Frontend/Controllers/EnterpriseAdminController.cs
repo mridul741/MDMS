@@ -9,11 +9,16 @@ namespace MDMS.Frontend.Controllers
     public class EnterpriseAdminController : Controller
     {
         private readonly IMdmsApiClient _apiClient;
+        private readonly IConfiguration _configuration;
         private readonly ILogger<EnterpriseAdminController> _logger;
 
-        public EnterpriseAdminController(IMdmsApiClient apiClient, ILogger<EnterpriseAdminController> logger)
+        public EnterpriseAdminController(
+            IMdmsApiClient apiClient,
+            IConfiguration configuration,
+            ILogger<EnterpriseAdminController> logger)
         {
             _apiClient = apiClient;
+            _configuration = configuration;
             _logger = logger;
         }
 
@@ -21,15 +26,18 @@ namespace MDMS.Frontend.Controllers
 
         public async Task<IActionResult> Dashboard(CancellationToken ct = default)
         {
+            ViewBag.GoogleMapsApiKey = _configuration["Maps:GoogleMapsApiKey"] ?? string.Empty;
             try
             {
                 var data = await _apiClient.GetEnterpriseDashboardAsync(ct);
+                ViewBag.MapMarkers = await _apiClient.GetZoneMapAsync(ct) ?? Array.Empty<ZoneMapMarkerDto>();
                 return View(data);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to load EnterpriseAdmin Dashboard.");
                 ViewBag.ApiError = "Unable to connect to the Backend API. Ensure MDMS.API is running.";
+                ViewBag.MapMarkers = Array.Empty<ZoneMapMarkerDto>();
                 return View((EnterpriseDashboardDto?)null);
             }
         }

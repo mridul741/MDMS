@@ -208,6 +208,38 @@ namespace MDMS.Frontend.Controllers
             }
         }
 
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> MarkNotificationRead(int id, bool unreadOnly = false, CancellationToken ct = default)
+        {
+            var result = await _apiClient.MarkNotificationReadAsync(id, ct);
+            if (!result.Success)
+            {
+                TempData["ErrorMessage"] = result.ErrorMessage ?? "Unable to mark notification as read.";
+            }
+            else
+            {
+                TempData["SuccessMessage"] = "Notification marked as read.";
+            }
+            return RedirectToAction(nameof(Notifications), new { unreadOnly });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> MarkAllNotificationsRead(bool unreadOnly = false, CancellationToken ct = default)
+        {
+            var result = await _apiClient.MarkAllNotificationsReadAsync(ct);
+            if (!result.Success)
+            {
+                TempData["ErrorMessage"] = result.ErrorMessage ?? "Unable to mark notifications as read.";
+            }
+            else
+            {
+                TempData["SuccessMessage"] = "All notifications marked as read.";
+            }
+            return RedirectToAction(nameof(Notifications), new { unreadOnly });
+        }
+
         public IActionResult Profile() => Redirect("/profile");
     }
 }
