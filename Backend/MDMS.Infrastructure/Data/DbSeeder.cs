@@ -465,14 +465,9 @@ public static class DbSeeder
             }
         }
 
-        // Seed Identity accounts for Enterprise Admin, all Zone Admins, and sample Customers
+        // Seed Identity accounts for all Enterprise Admins, Zone Admins, and Customers
         var targetUsers = await db.Users
-            .Where(u => u.Role == UserRole.EnterpriseAdmin
-                || u.Role == UserRole.ZoneAdmin
-                || u.Email == "customer01@mdms.local"
-                || u.Email == "customer02@mdms.local"
-                || u.Email == "customer03@mdms.local"
-                || u.Email == "customer24@mdms.local")
+            .Where(u => u.IdentityUserId == null)
             .OrderBy(u => u.Id)
             .ToListAsync(cancellationToken);
 
