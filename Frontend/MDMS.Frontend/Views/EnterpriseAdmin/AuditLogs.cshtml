@@ -1,10 +1,16 @@
-﻿@model MDMS.Frontend.Models.PagedResultDto<MDMS.Frontend.Models.AuditLogDto>
+@model MDMS.Frontend.Models.PagedResultDto<MDMS.Frontend.Models.AuditLogDto>
 
 @{
     ViewData["Title"] = "Audit Logs";
     Layout = "~/Views/Shared/_Layout.cshtml";
     var userFilter = ViewBag.UserFilter as string;
     var status = ViewBag.Status as string;
+    var fromDate = ViewBag.FromDate as string;
+    var toDate = ViewBag.ToDate as string;
+    var sortBy = ViewBag.SortBy as string ?? "timestamp";
+    var sortDir = ViewBag.SortDir as string ?? "desc";
+
+    string NextDir(string col) => string.Equals(sortBy, col, StringComparison.OrdinalIgnoreCase) && sortDir == "asc" ? "desc" : "asc";
 }
 
 @if (ViewBag.ApiError != null)
@@ -12,13 +18,21 @@
     <div class="alert alert-danger" role="alert">@ViewBag.ApiError</div>
 }
 
-<div class="page-header mb-4">
-    <h2>Audit Logs (@Model.TotalCount)</h2>
-    <p class="text-muted">Security and operational audit trail.</p>
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h2 class="mb-0">Audit Logs (@Model.TotalCount)</h2>
+        <p class="text-muted mb-0">Security and operational audit trail.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="ExportAuditLogs" asp-route-format="csv" asp-route-user="@userFilter" asp-route-status="@status" asp-route-fromDate="@fromDate" asp-route-toDate="@toDate" class="btn btn-sm btn-outline-success">Export CSV</a>
+        <a asp-action="ExportAuditLogs" asp-route-format="pdf" asp-route-user="@userFilter" asp-route-status="@status" asp-route-fromDate="@fromDate" asp-route-toDate="@toDate" class="btn btn-sm btn-primary">Download PDF</a>
+    </div>
 </div>
 
 <div class="card p-4">
     <form method="get" class="row g-2 mb-3">
+        <input type="hidden" name="sortBy" value="@sortBy" />
+        <input type="hidden" name="sortDir" value="@sortDir" />
         <div class="col-md-3">
             <input type="text" name="user" value="@userFilter" class="form-control form-control-sm" placeholder="Filter by user..." />
         </div>
@@ -30,10 +44,10 @@
             </select>
         </div>
         <div class="col-md-2">
-            <input type="date" name="fromDate" value="@ViewBag.FromDate" class="form-control form-control-sm" />
+            <input type="date" name="fromDate" value="@fromDate" class="form-control form-control-sm" />
         </div>
         <div class="col-md-2">
-            <input type="date" name="toDate" value="@ViewBag.ToDate" class="form-control form-control-sm" />
+            <input type="date" name="toDate" value="@toDate" class="form-control form-control-sm" />
         </div>
         <div class="col-md-3">
             <button type="submit" class="btn btn-sm btn-primary w-100">Filter</button>
@@ -48,7 +62,16 @@
     {
         <div class="table-responsive">
             <table class="table table-sm align-middle mb-0">
-                <thead><tr><th>Log ID</th><th>Timestamp</th><th>User</th><th>Action</th><th>Resource</th><th>Status</th></tr></thead>
+                <thead>
+                    <tr>
+                        <th>Log ID</th>
+                        <th><a class="text-decoration-none text-dark" asp-action="AuditLogs" asp-route-user="@userFilter" asp-route-status="@status" asp-route-fromDate="@fromDate" asp-route-toDate="@toDate" asp-route-sortBy="timestamp" asp-route-sortDir="@NextDir("timestamp")">Timestamp</a></th>
+                        <th><a class="text-decoration-none text-dark" asp-action="AuditLogs" asp-route-user="@userFilter" asp-route-status="@status" asp-route-fromDate="@fromDate" asp-route-toDate="@toDate" asp-route-sortBy="user" asp-route-sortDir="@NextDir("user")">User</a></th>
+                        <th><a class="text-decoration-none text-dark" asp-action="AuditLogs" asp-route-user="@userFilter" asp-route-status="@status" asp-route-fromDate="@fromDate" asp-route-toDate="@toDate" asp-route-sortBy="action" asp-route-sortDir="@NextDir("action")">Action</a></th>
+                        <th>Resource</th>
+                        <th><a class="text-decoration-none text-dark" asp-action="AuditLogs" asp-route-user="@userFilter" asp-route-status="@status" asp-route-fromDate="@fromDate" asp-route-toDate="@toDate" asp-route-sortBy="status" asp-route-sortDir="@NextDir("status")">Status</a></th>
+                    </tr>
+                </thead>
                 <tbody>
                     @foreach (var log in Model.Items)
                     {
@@ -72,7 +95,7 @@
                     @for (var p = 1; p <= Model.TotalPages; p++)
                     {
                         <li class="page-item @(p == Model.Page ? "active" : "")">
-                            <a class="page-link" asp-action="AuditLogs" asp-route-user="@userFilter" asp-route-status="@status" asp-route-page="@p">@p</a>
+                            <a class="page-link" asp-action="AuditLogs" asp-route-user="@userFilter" asp-route-status="@status" asp-route-fromDate="@fromDate" asp-route-toDate="@toDate" asp-route-sortBy="@sortBy" asp-route-sortDir="@sortDir" asp-route-page="@p">@p</a>
                         </li>
                     }
                 </ul>

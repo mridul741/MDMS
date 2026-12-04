@@ -17,6 +17,10 @@
         <p>Detailed daily breakdown of your electricity bill.</p>
     </div>
     <div class="d-flex gap-2">
+        @if (Model != null)
+        {
+            <a asp-controller="EndUser" asp-action="DownloadBillPdf" asp-route-id="@Model.Id" class="btn btn-primary">Download PDF</a>
+        }
         <button type="button" class="btn btn-outline-secondary" onclick="window.print()">Print</button>
         <a asp-controller="EndUser" asp-action="Bills" class="btn btn-outline-primary">Back to Bills</a>
     </div>

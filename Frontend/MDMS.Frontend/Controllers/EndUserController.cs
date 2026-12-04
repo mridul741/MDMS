@@ -62,16 +62,22 @@ namespace MDMS.Frontend.Controllers
         public async Task<IActionResult> Bills(
             int? customerId = null,
             string? status = null,
+            string? search = null,
+            string? sortBy = null,
+            string? sortDir = null,
             int page = 1,
             int pageSize = 10,
             CancellationToken ct = default)
         {
             ViewBag.SelectedStatus = status;
+            ViewBag.Search = search;
+            ViewBag.SortBy = sortBy;
+            ViewBag.SortDir = sortDir;
             ViewBag.CustomerId = customerId;
 
             try
             {
-                var bills = await _apiClient.GetBillsAsync(customerId, status, page, pageSize, ct)
+                var bills = await _apiClient.GetBillsAsync(customerId, status, page, pageSize, search, sortBy, sortDir, ct)
                     ?? new PagedResultDto<BillSummaryDto>(Array.Empty<BillSummaryDto>(), 0, page, pageSize);
                 return View(bills);
             }
@@ -80,6 +86,27 @@ namespace MDMS.Frontend.Controllers
                 _logger.LogError(ex, "Failed to load Bills from backend API.");
                 ViewBag.ApiError = "Unable to load bills from the Backend API.";
                 return View(new PagedResultDto<BillSummaryDto>(Array.Empty<BillSummaryDto>(), 0, page, pageSize));
+            }
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> DownloadBillPdf(int id, CancellationToken ct = default)
+        {
+            try
+            {
+                var file = await _apiClient.DownloadBillPdfAsync(id, ct);
+                if (file is null)
+                {
+                    TempData["ErrorMessage"] = $"Bill #{id} PDF was not found.";
+                    return RedirectToAction(nameof(Bills));
+                }
+                return File(file.Content, file.ContentType, file.FileName);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to download Bill #{BillId} PDF.", id);
+                TempData["ErrorMessage"] = "Unable to download bill PDF.";
+                return RedirectToAction(nameof(Bills));
             }
         }
 

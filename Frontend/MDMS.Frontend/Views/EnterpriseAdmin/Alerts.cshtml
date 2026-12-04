@@ -1,4 +1,4 @@
-﻿@model MDMS.Frontend.Models.PagedResultDto<MDMS.Frontend.Models.AlertDto>
+@model MDMS.Frontend.Models.PagedResultDto<MDMS.Frontend.Models.AlertDto>
 
 @{
     ViewData["Title"] = "Enterprise Alerts";
@@ -7,6 +7,11 @@
     var selectedZoneId = ViewBag.ZoneId as int?;
     var severity = ViewBag.Severity as string;
     var status = ViewBag.Status as string;
+    var search = ViewBag.Search as string;
+    var sortBy = ViewBag.SortBy as string ?? "timestamp";
+    var sortDir = ViewBag.SortDir as string ?? "desc";
+
+    string NextDir(string col) => string.Equals(sortBy, col, StringComparison.OrdinalIgnoreCase) && sortDir == "asc" ? "desc" : "asc";
 }
 
 @if (ViewBag.ApiError != null)
@@ -21,6 +26,11 @@
 
 <div class="card p-4">
     <form method="get" class="row g-2 mb-3">
+        <input type="hidden" name="sortBy" value="@sortBy" />
+        <input type="hidden" name="sortDir" value="@sortDir" />
+        <div class="col-md-3">
+            <input type="text" name="search" value="@search" class="form-control form-control-sm" placeholder="Search title or meter..." />
+        </div>
         <div class="col-md-3">
             <select name="zoneId" class="form-select form-select-sm">
                 <option value="">All Zones</option>
@@ -30,7 +40,7 @@
                 }
             </select>
         </div>
-        <div class="col-md-3">
+        <div class="col-md-2">
             <select name="severity" class="form-select form-select-sm">
                 <option value="">All Severities</option>
                 <option value="Critical" selected="@(severity == "Critical")">Critical</option>
@@ -38,7 +48,7 @@
                 <option value="Info" selected="@(severity == "Info")">Info</option>
             </select>
         </div>
-        <div class="col-md-3">
+        <div class="col-md-2">
             <select name="status" class="form-select form-select-sm">
                 <option value="">All Statuses</option>
                 <option value="Open" selected="@(status == "Open")">Open</option>
@@ -46,7 +56,7 @@
                 <option value="Resolved" selected="@(status == "Resolved")">Resolved</option>
             </select>
         </div>
-        <div class="col-md-3">
+        <div class="col-md-2">
             <button type="submit" class="btn btn-sm btn-primary w-100">Filter</button>
         </div>
     </form>
@@ -59,7 +69,16 @@
     {
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
-                <thead><tr><th>Alert</th><th>Zone</th><th>Meter</th><th>Severity</th><th>Status</th><th>Timestamp</th></tr></thead>
+                <thead>
+                    <tr>
+                        <th><a class="text-decoration-none text-dark" asp-action="Alerts" asp-route-zoneId="@selectedZoneId" asp-route-severity="@severity" asp-route-status="@status" asp-route-search="@search" asp-route-sortBy="title" asp-route-sortDir="@NextDir("title")">Alert</a></th>
+                        <th>Zone</th>
+                        <th>Meter</th>
+                        <th><a class="text-decoration-none text-dark" asp-action="Alerts" asp-route-zoneId="@selectedZoneId" asp-route-severity="@severity" asp-route-status="@status" asp-route-search="@search" asp-route-sortBy="severity" asp-route-sortDir="@NextDir("severity")">Severity</a></th>
+                        <th><a class="text-decoration-none text-dark" asp-action="Alerts" asp-route-zoneId="@selectedZoneId" asp-route-severity="@severity" asp-route-status="@status" asp-route-search="@search" asp-route-sortBy="status" asp-route-sortDir="@NextDir("status")">Status</a></th>
+                        <th><a class="text-decoration-none text-dark" asp-action="Alerts" asp-route-zoneId="@selectedZoneId" asp-route-severity="@severity" asp-route-status="@status" asp-route-search="@search" asp-route-sortBy="timestamp" asp-route-sortDir="@NextDir("timestamp")">Timestamp</a></th>
+                    </tr>
+                </thead>
                 <tbody>
                     @foreach (var a in Model.Items)
                     {
@@ -72,7 +91,7 @@
                         <tr>
                             <td><strong>@a.Title</strong><br /><small class="text-muted">@a.Message</small></td>
                             <td>@a.ZoneName</td>
-                            <td>@(a.MeterNumber ?? "â€”")</td>
+                            <td>@(a.MeterNumber ?? "—")</td>
                             <td><span class="badge @sevClass">@a.Severity</span></td>
                             <td>@a.Status</td>
                             <td>@a.Timestamp.ToLocalTime().ToString("dd MMM yyyy HH:mm")</td>
@@ -81,5 +100,19 @@
                 </tbody>
             </table>
         </div>
+
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="mt-3">
+                <ul class="pagination pagination-sm mb-0">
+                    @for (var p = 1; p <= Model.TotalPages; p++)
+                    {
+                        <li class="page-item @(p == Model.Page ? "active" : "")">
+                            <a class="page-link" asp-action="Alerts" asp-route-zoneId="@selectedZoneId" asp-route-severity="@severity" asp-route-status="@status" asp-route-search="@search" asp-route-sortBy="@sortBy" asp-route-sortDir="@sortDir" asp-route-page="@p">@p</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        }
     }
 </div>
