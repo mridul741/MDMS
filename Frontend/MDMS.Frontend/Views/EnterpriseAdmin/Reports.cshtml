@@ -1,9 +1,9 @@
-@using System.Text.Json
+﻿@using System.Text.Json
 @model MDMS.Frontend.Models.EnterpriseDashboardDto?
 
 @{
     ViewData["Title"] = "Enterprise Reports";
-    Layout = "~/Views/Shared/_EnterpriseAdminLayout.cshtml";
+    Layout = "~/Views/Shared/_Layout.cshtml";
     var zones = ViewBag.Zones as IReadOnlyList<MDMS.Frontend.Models.ZoneSummaryDto> ?? Array.Empty<MDMS.Frontend.Models.ZoneSummaryDto>();
 }
 

@@ -1,7 +1,7 @@
-@model MDMS.Frontend.Models.PagedResultDto<MDMS.Frontend.Models.AlertDto>
+﻿@model MDMS.Frontend.Models.PagedResultDto<MDMS.Frontend.Models.AlertDto>
 
 @{
-    Layout = "~/Views/Shared/_ZoneAdminLayout.cshtml";
+    Layout = "~/Views/Shared/_Layout.cshtml";
     ViewData["Title"] = "Zone Alerts";
     var severity = ViewBag.Severity as string;
     var status = ViewBag.Status as string;
@@ -73,7 +73,7 @@
                                 <strong>@a.Title</strong><br />
                                 <small class="text-muted">@a.Message</small>
                             </td>
-                            <td>@(a.MeterNumber ?? "—")</td>
+                            <td>@(a.MeterNumber ?? "â€”")</td>
                             <td><span class="badge @sevClass">@a.Severity</span></td>
                             <td>@a.Status</td>
                             <td>@a.Timestamp.ToLocalTime().ToString("dd MMM yyyy HH:mm")</td>

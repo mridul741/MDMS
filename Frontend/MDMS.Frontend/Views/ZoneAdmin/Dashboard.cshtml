@@ -1,8 +1,8 @@
-@using System.Text.Json
+﻿@using System.Text.Json
 @model MDMS.Frontend.Models.ZoneDashboardDto?
 
 @{
-    Layout = "~/Views/Shared/_ZoneAdminLayout.cshtml";
+    Layout = "~/Views/Shared/_Layout.cshtml";
     ViewData["Title"] = "Zone Dashboard";
 }
 
@@ -13,7 +13,7 @@
 
 <div class="dashboard-header">
     <div>
-        <h2>Zone Dashboard @(Model != null ? $"— {Model.ZoneName}" : "")</h2>
+        <h2>Zone Dashboard @(Model != null ? $"â€” {Model.ZoneName}" : "")</h2>
         <p>Overview of electricity services and activities in your assigned zone.</p>
     </div>
     <div class="d-flex gap-2">

@@ -1,7 +1,7 @@
-@model MDMS.Frontend.Models.ZoneSettingDto?
+﻿@model MDMS.Frontend.Models.ZoneSettingDto?
 
 @{
-    Layout = "~/Views/Shared/_ZoneAdminLayout.cshtml";
+    Layout = "~/Views/Shared/_Layout.cshtml";
     ViewData["Title"] = "Zone Settings";
 }
 
@@ -12,7 +12,7 @@
 
 <div class="dashboard-header">
     <div>
-        <h2>Zone Settings @(Model != null ? $"— {Model.ZoneName}" : "")</h2>
+        <h2>Zone Settings @(Model != null ? $"â€” {Model.ZoneName}" : "")</h2>
         <p>Configured thresholds and notification channels (read-only in Phase 1).</p>
     </div>
 </div>
