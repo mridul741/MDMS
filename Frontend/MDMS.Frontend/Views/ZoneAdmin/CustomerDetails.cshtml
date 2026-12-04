@@ -1,7 +1,7 @@
-@model MDMS.Frontend.Models.CustomerDetailDto?
+﻿@model MDMS.Frontend.Models.CustomerDetailDto?
 
 @{
-    Layout = "~/Views/Shared/_ZoneAdminLayout.cshtml";
+    Layout = "~/Views/Shared/_Layout.cshtml";
     ViewData["Title"] = "Customer Details";
 }
 
@@ -12,7 +12,7 @@
 
 <div class="dashboard-header">
     <div>
-        <h2>Customer Details @(Model != null ? $"— {Model.Name}" : "")</h2>
+        <h2>Customer Details @(Model != null ? $"â€” {Model.Name}" : "")</h2>
         <p>Customer profile and associated meters.</p>
     </div>
     <a asp-action="Users" class="btn btn-sm btn-outline-primary">Back to Users</a>

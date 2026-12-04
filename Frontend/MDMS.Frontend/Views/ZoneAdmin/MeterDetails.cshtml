@@ -1,8 +1,8 @@
-@using System.Text.Json
+﻿@using System.Text.Json
 @model MDMS.Frontend.Models.MeterDetailDto?
 
 @{
-    Layout = "~/Views/Shared/_ZoneAdminLayout.cshtml";
+    Layout = "~/Views/Shared/_Layout.cshtml";
     ViewData["Title"] = "Meter Details";
 }
 
@@ -13,7 +13,7 @@
 
 <div class="dashboard-header">
     <div>
-        <h2>Meter Details @(Model != null ? $"— {Model.MeterNumber}" : "")</h2>
+        <h2>Meter Details @(Model != null ? $"â€” {Model.MeterNumber}" : "")</h2>
         <p>Device metadata, usage trend, and recent readings.</p>
     </div>
     <a asp-action="Meters" class="btn btn-sm btn-outline-primary">Back to Meters</a>

@@ -1,4 +1,57 @@
+@using System.Security.Claims
+@{
+    var role = User.FindFirstValue(ClaimTypes.Role) ?? "Customer";
+    var userName = User.FindFirstValue(ClaimTypes.Name) ?? "User";
+    var zoneName = User.FindFirstValue("ZoneName");
+    var avatarInitial = string.IsNullOrWhiteSpace(userName) ? "U" : userName.Trim()[0].ToString().ToUpperInvariant();
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
 
+    string RoleLabel(string r) => r switch
+    {
+        "EnterpriseAdmin" => "Enterprise Admin",
+        "ZoneAdmin" => string.IsNullOrWhiteSpace(zoneName) ? "Zone Admin" : $"Zone Admin · {zoneName}",
+        _ => "End User"
+    };
+
+    string WorkspaceTitle(string r) => r switch
+    {
+        "EnterpriseAdmin" => "ENTERPRISE WORKSPACE",
+        "ZoneAdmin" => "ZONE ADMIN WORKSPACE",
+        _ => "END USER WORKSPACE"
+    };
+
+    var navItems = role switch
+    {
+        "EnterpriseAdmin" => new (string Controller, string Action, string Icon, string Label)[]
+        {
+            ("EnterpriseAdmin", "Dashboard", "▦", "Dashboard"),
+            ("EnterpriseAdmin", "Zones", "◫", "Zone Management"),
+            ("EnterpriseAdmin", "Meters", "▤", "Meter Management"),
+            ("EnterpriseAdmin", "Users", "◈", "User & Role Management"),
+            ("EnterpriseAdmin", "Reports", "◷", "Reports & Analytics"),
+            ("EnterpriseAdmin", "Alerts", "♧", "Alerts"),
+            ("EnterpriseAdmin", "AuditLogs", "▧", "Audit Logs"),
+            ("EnterpriseAdmin", "Settings", "⚙", "Settings")
+        },
+        "ZoneAdmin" => new (string Controller, string Action, string Icon, string Label)[]
+        {
+            ("ZoneAdmin", "Dashboard", "▦", "Dashboard"),
+            ("ZoneAdmin", "Meters", "▤", "Meter Management"),
+            ("ZoneAdmin", "Users", "◈", "User Management"),
+            ("ZoneAdmin", "Reports", "◷", "Reports & Analytics"),
+            ("ZoneAdmin", "Alerts", "♧", "Alerts"),
+            ("ZoneAdmin", "Settings", "⚙", "Settings")
+        },
+        _ => new (string Controller, string Action, string Icon, string Label)[]
+        {
+            ("EndUser", "Dashboard", "▦", "Dashboard"),
+            ("EndUser", "Bills", "▤", "Bills & Payments"),
+            ("EndUser", "MeterData", "◷", "Meter Data"),
+            ("EndUser", "Notifications", "♧", "Alerts & Notifications")
+        }
+    };
+}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -23,83 +76,72 @@
             </div>
 
             <div class="sidebar-content">
-                <p class="sidebar-label">END USER WORKSPACE</p>
+                <p class="sidebar-label">@WorkspaceTitle(role)</p>
 
                 <nav class="sidebar-nav">
-                    <a asp-controller="EndUser" asp-action="Dashboard"
-                       class="sidebar-link">
-                        <span>▦</span> Dashboard
-                    </a>
-
-                    <a asp-controller="EndUser" asp-action="Bills"
-                       class="sidebar-link">
-                        <span>▤</span> Bills & Payments
-                    </a>
-
-                    <a asp-controller="EndUser" asp-action="BillDetails"
-                       class="sidebar-link">
-                        <span>▧</span> Bill Details
-                    </a>
-
-                    <a asp-controller="EndUser" asp-action="MeterData"
-                       class="sidebar-link">
-                        <span>◷</span> Meter Data
-                    </a>
-
-                    <a asp-controller="EndUser" asp-action="Notifications"
-                       class="sidebar-link">
-                        <span>♧</span> Alerts & Notifications
-                    </a>
+                    @foreach (var item in navItems)
+                    {
+                        var isActive = string.Equals(currentController, item.Controller, StringComparison.OrdinalIgnoreCase)
+                            && string.Equals(currentAction, item.Action, StringComparison.OrdinalIgnoreCase);
+                        <a asp-controller="@item.Controller" asp-action="@item.Action"
+                           class="sidebar-link @(isActive ? "active" : "")">
+                            <span>@item.Icon</span> @item.Label
+                        </a>
+                    }
                 </nav>
 
-                <p class="sidebar-label settings-label">PREFERENCES</p>
-
-                <nav class="sidebar-nav">
-                    <a asp-controller="EndUser" asp-action="Profile"
-                       class="sidebar-link">
-                        <span>⚙</span> Profile & Settings
-                    </a>
-                </nav>
+                @if (role == "Customer")
+                {
+                    <p class="sidebar-label settings-label">PREFERENCES</p>
+                    <nav class="sidebar-nav">
+                        <a asp-controller="EndUser" asp-action="Profile"
+                           class="sidebar-link @(currentController == "EndUser" && currentAction == "Profile" ? "active" : "")">
+                            <span>⚙</span> Profile &amp; Settings
+                        </a>
+                    </nav>
+                }
             </div>
 
             <div class="sidebar-footer">
-                <div class="user-avatar">A</div>
+                <div class="user-avatar">@avatarInitial</div>
                 <div>
-                    <strong>Ananya Rao</strong>
-                    <small>End User</small>
+                    <strong>@userName</strong>
+                    <small>@RoleLabel(role)</small>
                 </div>
             </div>
         </aside>
 
         <div class="main-section">
             <header class="topbar">
-                <button class="menu-button" id="menuButton"
-                        aria-label="Toggle navigation">
-                    ☰
-                </button>
+                <button class="menu-button" id="menuButton" aria-label="Toggle navigation">☰</button>
 
                 <div class="topbar-title">
                     <span>Meter Data Management System</span>
                 </div>
 
                 <div class="topbar-actions">
-                    <div class="btn-group btn-group-sm me-2" role="group" aria-label="Role switcher">
-                        <a asp-controller="EndUser" asp-action="Dashboard" class="btn btn-primary">End User</a>
-                        <a asp-controller="ZoneAdmin" asp-action="Dashboard" class="btn btn-outline-secondary">Zone Admin</a>
-                        <a asp-controller="EnterpriseAdmin" asp-action="Dashboard" class="btn btn-outline-secondary">Enterprise</a>
-                    </div>
                     <button type="button" id="themeToggle" class="theme-toggle" aria-label="Toggle theme">☾</button>
-                    <a asp-controller="EndUser" asp-action="Notifications"
-                       class="notification-button"
-                       aria-label="Notifications">
-                        ♧
-                    </a>
 
-                    <a asp-controller="EndUser" asp-action="Profile"
-                       class="topbar-profile"
-                       aria-label="Profile">
-                        A
-                    </a>
+                    @if (role == "Customer")
+                    {
+                        <a asp-controller="EndUser" asp-action="Notifications" class="notification-button" aria-label="Notifications">♧</a>
+                        <a asp-controller="EndUser" asp-action="Profile" class="topbar-profile" aria-label="Profile">@avatarInitial</a>
+                    }
+                    else if (role == "ZoneAdmin")
+                    {
+                        <a asp-controller="ZoneAdmin" asp-action="Alerts" class="notification-button" aria-label="Alerts">♧</a>
+                        <a asp-controller="ZoneAdmin" asp-action="Settings" class="topbar-profile" aria-label="Settings">@avatarInitial</a>
+                    }
+                    else
+                    {
+                        <a asp-controller="EnterpriseAdmin" asp-action="Alerts" class="notification-button" aria-label="Alerts">♧</a>
+                        <a asp-controller="EnterpriseAdmin" asp-action="Settings" class="topbar-profile" aria-label="Settings">@avatarInitial</a>
+                    }
+
+                    <form action="/logout" method="post" class="d-inline ms-2">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-outline-secondary btn-sm">Logout</button>
+                    </form>
                 </div>
             </header>
 

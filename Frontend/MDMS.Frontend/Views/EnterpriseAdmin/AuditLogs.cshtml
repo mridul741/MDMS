@@ -1,8 +1,8 @@
-@model MDMS.Frontend.Models.PagedResultDto<MDMS.Frontend.Models.AuditLogDto>
+﻿@model MDMS.Frontend.Models.PagedResultDto<MDMS.Frontend.Models.AuditLogDto>
 
 @{
     ViewData["Title"] = "Audit Logs";
-    Layout = "~/Views/Shared/_EnterpriseAdminLayout.cshtml";
+    Layout = "~/Views/Shared/_Layout.cshtml";
     var userFilter = ViewBag.UserFilter as string;
     var status = ViewBag.Status as string;
 }

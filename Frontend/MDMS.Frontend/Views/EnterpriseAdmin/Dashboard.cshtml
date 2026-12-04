@@ -1,9 +1,9 @@
-@using System.Text.Json
+﻿@using System.Text.Json
 @model MDMS.Frontend.Models.EnterpriseDashboardDto?
 
 @{
     ViewData["Title"] = "Enterprise Dashboard";
-    Layout = "~/Views/Shared/_EnterpriseAdminLayout.cshtml";
+    Layout = "~/Views/Shared/_Layout.cshtml";
 }
 
 @if (ViewBag.ApiError != null)
@@ -51,7 +51,7 @@
                             <tr>
                                 <td><strong>@a.Title</strong><br /><small class="text-muted">@a.Message</small></td>
                                 <td>@a.ZoneName</td>
-                                <td>@(a.MeterNumber ?? "—")</td>
+                                <td>@(a.MeterNumber ?? "â€”")</td>
                                 <td><span class="badge bg-danger">@a.Status</span></td>
                                 <td>@a.Timestamp.ToLocalTime().ToString("dd MMM yyyy HH:mm")</td>
                             </tr>

@@ -1,8 +1,8 @@
-@using System.Text.Json
+﻿@using System.Text.Json
 @model MDMS.Frontend.Models.MeterReadingsResponseDto?
 
 @{
-    Layout = "~/Views/Shared/_ZoneAdminLayout.cshtml";
+    Layout = "~/Views/Shared/_Layout.cshtml";
     ViewData["Title"] = "Reports & Analytics";
     var meters = ViewBag.Meters as IReadOnlyList<MDMS.Frontend.Models.MeterListItemDto> ?? Array.Empty<MDMS.Frontend.Models.MeterListItemDto>();
     var range = (ViewBag.Range as string) ?? "Week";
@@ -28,7 +28,7 @@
             <select name="meterId" class="form-select form-select-sm">
                 @foreach (var m in meters)
                 {
-                    <option value="@m.Id" selected="@(Model?.MeterId == m.Id)">@m.MeterNumber — @m.OwnerName</option>
+                    <option value="@m.Id" selected="@(Model?.MeterId == m.Id)">@m.MeterNumber â€” @m.OwnerName</option>
                 }
             </select>
         </div>

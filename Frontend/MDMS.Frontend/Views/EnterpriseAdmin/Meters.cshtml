@@ -1,9 +1,9 @@
-@using System.Text.Json
+﻿@using System.Text.Json
 @model MDMS.Frontend.Models.MetersListResponseDto?
 
 @{
     ViewData["Title"] = "Meter Management";
-    Layout = "~/Views/Shared/_EnterpriseAdminLayout.cshtml";
+    Layout = "~/Views/Shared/_Layout.cshtml";
     var zones = ViewBag.Zones as IReadOnlyList<MDMS.Frontend.Models.ZoneSummaryDto> ?? Array.Empty<MDMS.Frontend.Models.ZoneSummaryDto>();
     var selectedZoneId = ViewBag.ZoneId as int?;
     var search = ViewBag.Search as string;
