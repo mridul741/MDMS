@@ -5,25 +5,29 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace MDMS.API.Controllers;
 
-[Authorize(Policy = "EnterpriseOnly")]
+[Authorize]
 [ApiController]
 [Route("api/[controller]")]
 public sealed class ZonesController : ControllerBase
 {
     private readonly IEnterpriseAdminReadService _enterpriseAdminReadService;
     private readonly ICrudWriteService _crudWriteService;
+    private readonly IOperationsService _operationsService;
     private readonly ICurrentUserService _currentUser;
 
     public ZonesController(
         IEnterpriseAdminReadService enterpriseAdminReadService,
         ICrudWriteService crudWriteService,
+        IOperationsService operationsService,
         ICurrentUserService currentUser)
     {
         _enterpriseAdminReadService = enterpriseAdminReadService;
         _crudWriteService = crudWriteService;
+        _operationsService = operationsService;
         _currentUser = currentUser;
     }
 
+    [Authorize(Policy = "EnterpriseOnly")]
     [HttpGet]
     public async Task<IActionResult> GetZones(
         [FromQuery] string? search = null,
@@ -36,6 +40,16 @@ public sealed class ZonesController : ControllerBase
         return Ok(result);
     }
 
+    [Authorize(Policy = "ZoneAdminOrEnterprise")]
+    [HttpGet("map")]
+    public async Task<IActionResult> GetZoneMap(CancellationToken cancellationToken = default)
+    {
+        var actor = await RequireActiveActorAsync(cancellationToken);
+        var markers = await _operationsService.GetZoneMapMarkersAsync(actor, cancellationToken);
+        return Ok(markers);
+    }
+
+    [Authorize(Policy = "EnterpriseOnly")]
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetZoneById(int id, CancellationToken cancellationToken)
     {
@@ -45,6 +59,7 @@ public sealed class ZonesController : ControllerBase
             : Ok(result);
     }
 
+    [Authorize(Policy = "EnterpriseOnly")]
     [HttpPost]
     public async Task<IActionResult> CreateZone(
         [FromBody] CreateZoneRequestDto request,
@@ -55,6 +70,7 @@ public sealed class ZonesController : ControllerBase
         return CreatedAtAction(nameof(GetZoneById), new { id = created.Id }, created);
     }
 
+    [Authorize(Policy = "EnterpriseOnly")]
     [HttpPut("{id:int}")]
     public async Task<IActionResult> UpdateZone(
         int id,
@@ -66,6 +82,7 @@ public sealed class ZonesController : ControllerBase
         return Ok(updated);
     }
 
+    [Authorize(Policy = "EnterpriseOnly")]
     [HttpPatch("{id:int}/status")]
     public async Task<IActionResult> UpdateZoneStatus(
         int id,

@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Text;
 using System.Text.Json;
 using MDMS.Application.DTOs.Common;
+using MDMS.Application.DTOs.Notifications;
 using MDMS.Application.DTOs.Operations;
 using MDMS.Application.Interfaces;
 using MDMS.Domain.Entities;
@@ -710,6 +711,119 @@ public sealed class OperationsService : IOperationsService
         }).GeneratePdf();
 
         return new FileExportResultDto(pdfBytes, "application/pdf", $"MDMS_AuditLogs_{DateTime.UtcNow:yyyyMMdd}.pdf");
+    }
+
+    public async Task<IReadOnlyList<ZoneMapMarkerDto>> GetZoneMapMarkersAsync(
+        CurrentUserContext actor,
+        CancellationToken ct = default)
+    {
+        var query = _db.Zones.AsNoTracking().AsQueryable();
+        if (actor.Role == "ZoneAdmin")
+        {
+            var zoneId = actor.ZoneId ?? throw new UnauthorizedAccessException("Zone Admin has no assigned zone.");
+            query = query.Where(z => z.Id == zoneId);
+        }
+
+        var zones = await query.OrderBy(z => z.Id).ToListAsync(ct);
+        var zoneIds = zones.Select(z => z.Id).ToHashSet();
+
+        var customerCounts = await _db.Users
+            .AsNoTracking()
+            .Where(u => u.Role == UserRole.Customer && u.ZoneId != null && zoneIds.Contains(u.ZoneId.Value))
+            .GroupBy(u => u.ZoneId!.Value)
+            .Select(g => new { ZoneId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.ZoneId, x => x.Count, ct);
+
+        var criticalCounts = await _db.Alerts
+            .AsNoTracking()
+            .Where(a => zoneIds.Contains(a.ZoneId) && a.Severity == AlertSeverity.Critical && a.Status != AlertStatus.Resolved)
+            .GroupBy(a => a.ZoneId)
+            .Select(g => new { ZoneId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.ZoneId, x => x.Count, ct);
+
+        var latestMonth = await _db.Bills.AsNoTracking().MaxAsync(b => (DateTime?)b.BillingMonth, ct);
+        var monthlyTotals = latestMonth.HasValue
+            ? await _db.Bills
+                .AsNoTracking()
+                .Where(b => b.BillingMonth == latestMonth.Value && zoneIds.Contains(b.Meter.ZoneId))
+                .GroupBy(b => b.Meter.ZoneId)
+                .Select(g => new { ZoneId = g.Key, Amount = g.Sum(b => b.TotalAmount) })
+                .ToDictionaryAsync(x => x.ZoneId, x => Math.Round(x.Amount / 7.25m, 2), ct)
+            : new Dictionary<int, decimal>();
+
+        return zones.Select(z => new ZoneMapMarkerDto(
+            z.Id,
+            z.Code,
+            z.Name,
+            z.Location,
+            z.Latitude,
+            z.Longitude,
+            customerCounts.GetValueOrDefault(z.Id, 0),
+            monthlyTotals.GetValueOrDefault(z.Id, 0m),
+            criticalCounts.GetValueOrDefault(z.Id, 0),
+            z.Status.ToString())).ToList();
+    }
+
+    public async Task<NotificationsFeedDto> GetNotificationFeedAsync(
+        int userId,
+        bool unreadOnly,
+        CancellationToken ct = default)
+    {
+        var allForUser = _db.Notifications
+            .AsNoTracking()
+            .Where(n => n.UserId == userId);
+
+        var unreadCount = await allForUser.CountAsync(n => !n.IsRead, ct);
+
+        var filtered = unreadOnly ? allForUser.Where(n => !n.IsRead) : allForUser;
+        var items = await filtered
+            .OrderByDescending(n => n.Timestamp)
+            .Select(n => new NotificationDto(
+                n.Id,
+                n.Category.ToString(),
+                n.Title,
+                n.Message,
+                n.IsRead,
+                n.Timestamp))
+            .ToListAsync(ct);
+
+        return new NotificationsFeedDto(unreadCount, items);
+    }
+
+    public async Task MarkNotificationReadAsync(int notificationId, int userId, CancellationToken ct = default)
+    {
+        var notif = await _db.Notifications.FirstOrDefaultAsync(n => n.Id == notificationId, ct)
+            ?? throw new KeyNotFoundException($"Notification {notificationId} was not found.");
+
+        if (notif.UserId != userId)
+        {
+            throw new UnauthorizedAccessException("You cannot modify another user's notification.");
+        }
+
+        if (!notif.IsRead)
+        {
+            notif.IsRead = true;
+            await _db.SaveChangesAsync(ct);
+        }
+    }
+
+    public async Task<int> MarkAllNotificationsReadAsync(int userId, CancellationToken ct = default)
+    {
+        var unread = await _db.Notifications
+            .Where(n => n.UserId == userId && !n.IsRead)
+            .ToListAsync(ct);
+
+        foreach (var n in unread)
+        {
+            n.IsRead = true;
+        }
+
+        if (unread.Count > 0)
+        {
+            await _db.SaveChangesAsync(ct);
+        }
+
+        return unread.Count;
     }
 
     private IQueryable<AuditLog> QueryAuditLogs(string? user, string? status, DateTime? fromDate, DateTime? toDate)

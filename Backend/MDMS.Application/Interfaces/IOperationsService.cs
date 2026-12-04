@@ -1,3 +1,4 @@
+using MDMS.Application.DTOs.Notifications;
 using MDMS.Application.DTOs.Operations;
 
 namespace MDMS.Application.Interfaces;
@@ -20,4 +21,9 @@ public interface IOperationsService
     Task<FileExportResultDto> GenerateBillPdfAsync(int billId, CurrentUserContext actor, CancellationToken ct = default);
     Task<ConsumptionReportDto> GetConsumptionReportAsync(int? zoneId, int? meterId, string range, DateTime? startDate, DateTime? endDate, CurrentUserContext actor, CancellationToken ct = default);
     Task<FileExportResultDto> GenerateAuditLogsPdfAsync(string? user, string? status, DateTime? fromDate, DateTime? toDate, CurrentUserContext actor, CancellationToken ct = default);
+
+    Task<IReadOnlyList<ZoneMapMarkerDto>> GetZoneMapMarkersAsync(CurrentUserContext actor, CancellationToken ct = default);
+    Task<NotificationsFeedDto> GetNotificationFeedAsync(int userId, bool unreadOnly, CancellationToken ct = default);
+    Task MarkNotificationReadAsync(int notificationId, int userId, CancellationToken ct = default);
+    Task<int> MarkAllNotificationsReadAsync(int userId, CancellationToken ct = default);
 }

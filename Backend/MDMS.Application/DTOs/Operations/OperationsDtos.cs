@@ -59,3 +59,15 @@ public sealed record FileExportResultDto(
     byte[] Content,
     string ContentType,
     string FileName);
+
+public sealed record ZoneMapMarkerDto(
+    int Id,
+    string Code,
+    string Name,
+    string Location,
+    double? Latitude,
+    double? Longitude,
+    int CustomerCount,
+    decimal MonthlyConsumptionKwh,
+    int CriticalAlertCount,
+    string Status);
