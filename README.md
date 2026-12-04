@@ -45,6 +45,7 @@ dotnet user-secrets set "JwtSettings:AccessTokenMinutes" "30" --project Backend/
 ```
 
 _(Optional SMTP secrets: `SmtpSettings:Host`, `Port`, `SenderEmail`, `Username`, `Password`. When unconfigured in `Development`, `SmtpEmailService` safely simulates email delivery in logs without throwing.)_
+_(Optional SMTP secrets: `SmtpSettings:Host`, `Port`, `SenderEmail`, `Username`, `Password`. When unconfigured in `Development`, `SmtpEmailService` simulates email delivery in logs and stores messages in the Development-only Temp Dev Mailbox at `GET /api/auth/dev-mailbox` / `http://localhost:5200/dev-mailbox`.)_
 
 ### 2. Apply EF Core Migrations
 
@@ -93,6 +94,7 @@ dotnet run --project Backend/MDMS.API/MDMS.API.csproj --urls http://localhost:50
    - `MDMS.Frontend` stores the Backend JWT securely in the server-side Cookie session and attaches `Authorization: Bearer <token>` on every API call via `JwtDelegatingHandler`.
    - Includes unified role-driven `_Layout.cshtml`, dark mode toggle, responsive mobile sidebar, live header notification bell with Mark-as-Read persistence (`/notifications/feed`), Enterprise Zone Map (Google Maps + Leaflet/OSM fallback), server-side tables, Zone Admin CSV import/export, bulk deactivation, Bill/AuditLog PDFs, and shared `/profile` security settings.
    - Utility routes: `/forgot-password`, `/check-email`, `/reset-password/{token}`, `/password-updated`, `/profile`, `/maintenance`, `/access-denied`.
+   - Utility routes: `/forgot-password`, `/check-email`, `/dev-mailbox` (Development only), `/reset-password/{token}`, `/password-updated`, `/profile`, `/maintenance`, `/access-denied`.
 
 ---
 
@@ -102,6 +104,7 @@ dotnet run --project Backend/MDMS.API/MDMS.API.csproj --urls http://localhost:50
 | :---------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------- |
 | Health            | `GET /api/health`                                                                                                                                        | `AllowAnonymous`                                   |
 | Auth              | `POST /api/auth/login`, `forgot-password`, `reset-password`                                                                                              | `AllowAnonymous`                                   |
+| Auth              | `POST /api/auth/login`, `forgot-password`, `reset-password`, `GET /api/auth/dev-mailbox` (Dev only)                                                      | `AllowAnonymous`                                   |
 | Auth              | `POST /api/auth/logout`, `change-password`                                                                                                               | `[Authorize]`                                      |
 | Dashboards        | `GET /api/dashboard/end-user`, `zone`, `enterprise`                                                                                                      | Role + Zone scoped                                 |
 | Zones & Map       | `GET/POST /api/zones`, `GET/PUT /api/zones/{id}`, `PATCH /api/zones/{id}/status`, `GET /api/zones/map`                                                   | `EnterpriseOnly` (`map`: `ZoneAdminOrEnterprise`)  |
