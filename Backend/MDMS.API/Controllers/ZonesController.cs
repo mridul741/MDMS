@@ -1,8 +1,10 @@
 using MDMS.Application.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MDMS.API.Controllers;
 
+[Authorize(Policy = "EnterpriseOnly")]
 [ApiController]
 [Route("api/[controller]")]
 public sealed class ZonesController : ControllerBase

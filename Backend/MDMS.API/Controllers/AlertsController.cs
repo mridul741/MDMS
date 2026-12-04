@@ -1,17 +1,21 @@
 using MDMS.Application.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MDMS.API.Controllers;
 
+[Authorize(Policy = "ZoneAdminOrEnterprise")]
 [ApiController]
 [Route("api/[controller]")]
 public sealed class AlertsController : ControllerBase
 {
     private readonly IZoneAdminReadService _zoneAdminReadService;
+    private readonly ICurrentUserService _currentUser;
 
-    public AlertsController(IZoneAdminReadService zoneAdminReadService)
+    public AlertsController(IZoneAdminReadService zoneAdminReadService, ICurrentUserService currentUser)
     {
         _zoneAdminReadService = zoneAdminReadService;
+        _currentUser = currentUser;
     }
 
     [HttpGet]
@@ -24,8 +28,26 @@ public sealed class AlertsController : ControllerBase
         [FromQuery] int pageSize = 20,
         CancellationToken cancellationToken = default)
     {
+        var user = await _currentUser.GetCurrentUserAsync(cancellationToken)
+            ?? throw new UnauthorizedAccessException("User account is not available.");
+        if (!user.IsActive)
+        {
+            throw new UnauthorizedAccessException("This account is deactivated.");
+        }
+
+        int? effectiveZoneId = zoneId;
+        if (user.Role == "ZoneAdmin")
+        {
+            if (zoneId.HasValue && zoneId.Value != user.ZoneId)
+            {
+                throw new UnauthorizedAccessException("Zone Admin cannot access alerts in another zone.");
+            }
+            effectiveZoneId = user.ZoneId ?? throw new UnauthorizedAccessException("Zone Admin has no assigned zone.");
+            scope = "zone";
+        }
+
         var result = await _zoneAdminReadService.GetAlertsAsync(
-            scope, zoneId, severity, status, page, pageSize, cancellationToken);
+            scope, effectiveZoneId, severity, status, page, pageSize, cancellationToken);
         return Ok(result);
     }
 }
