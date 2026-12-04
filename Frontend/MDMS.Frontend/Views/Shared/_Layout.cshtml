@@ -90,16 +90,13 @@
                     }
                 </nav>
 
-                @if (role == "Customer")
-                {
-                    <p class="sidebar-label settings-label">PREFERENCES</p>
-                    <nav class="sidebar-nav">
-                        <a asp-controller="EndUser" asp-action="Profile"
-                           class="sidebar-link @(currentController == "EndUser" && currentAction == "Profile" ? "active" : "")">
-                            <span>⚙</span> Profile &amp; Settings
-                        </a>
-                    </nav>
-                }
+                <p class="sidebar-label settings-label">PREFERENCES</p>
+                <nav class="sidebar-nav">
+                    <a href="/profile"
+                       class="sidebar-link @(currentController == "Profile" ? "active" : "")">
+                        <span>⚙</span> Profile &amp; Security
+                    </a>
+                </nav>
             </div>
 
             <div class="sidebar-footer">
@@ -125,18 +122,16 @@
                     @if (role == "Customer")
                     {
                         <a asp-controller="EndUser" asp-action="Notifications" class="notification-button" aria-label="Notifications">♧</a>
-                        <a asp-controller="EndUser" asp-action="Profile" class="topbar-profile" aria-label="Profile">@avatarInitial</a>
                     }
                     else if (role == "ZoneAdmin")
                     {
                         <a asp-controller="ZoneAdmin" asp-action="Alerts" class="notification-button" aria-label="Alerts">♧</a>
-                        <a asp-controller="ZoneAdmin" asp-action="Settings" class="topbar-profile" aria-label="Settings">@avatarInitial</a>
                     }
                     else
                     {
                         <a asp-controller="EnterpriseAdmin" asp-action="Alerts" class="notification-button" aria-label="Alerts">♧</a>
-                        <a asp-controller="EnterpriseAdmin" asp-action="Settings" class="topbar-profile" aria-label="Settings">@avatarInitial</a>
                     }
+                    <a href="/profile" class="topbar-profile" aria-label="Profile & Security" title="Profile & Security">@avatarInitial</a>
 
                     <form action="/logout" method="post" class="d-inline ms-2">
                         @Html.AntiForgeryToken()
@@ -155,9 +150,53 @@
         </div>
     </div>
 
+    <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1090;" id="mdmsToastContainer">
+        @if (TempData["SuccessMessage"] is string successMsg && !string.IsNullOrWhiteSpace(successMsg))
+        {
+            <div class="toast align-items-center text-bg-success border-0 show" role="alert" aria-live="assertive" aria-atomic="true">
+                <div class="d-flex">
+                    <div class="toast-body">@successMsg</div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                </div>
+            </div>
+        }
+        @if (TempData["ErrorMessage"] is string errorMsg && !string.IsNullOrWhiteSpace(errorMsg))
+        {
+            <div class="toast align-items-center text-bg-danger border-0 show" role="alert" aria-live="assertive" aria-atomic="true">
+                <div class="d-flex">
+                    <div class="toast-body">@errorMsg</div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                </div>
+            </div>
+        }
+    </div>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script>
+        (() => {
+            document.querySelectorAll('#mdmsToastContainer .toast').forEach(el => {
+                if (typeof bootstrap !== 'undefined' && bootstrap.Toast) {
+                    new bootstrap.Toast(el, { delay: 4500 }).show();
+                }
+            });
+
+            document.querySelectorAll('form[method="post"]').forEach(form => {
+                form.addEventListener('submit', () => {
+                    if (typeof jQuery !== 'undefined' && jQuery(form).data('validator') && !jQuery(form).valid()) {
+                        return;
+                    }
+                    const btn = form.querySelector('button[type="submit"]:not([data-no-disable])');
+                    if (btn && !btn.disabled) {
+                        btn.disabled = true;
+                        btn.dataset.originalText = btn.textContent;
+                        btn.textContent = btn.dataset.loadingText || 'Saving...';
+                    }
+                });
+            });
+        })();
+    </script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

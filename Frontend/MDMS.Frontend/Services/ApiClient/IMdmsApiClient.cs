@@ -28,4 +28,24 @@ public interface IMdmsApiClient
     Task<EnterpriseUsersResponseDto?> GetUsersAsync(int? year = null, CancellationToken ct = default);
     Task<PagedResultDto<AuditLogDto>?> GetAuditLogsAsync(string? user = null, string? status = null, DateTime? fromDate = null, DateTime? toDate = null, int page = 1, int pageSize = 20, CancellationToken ct = default);
     Task<EnterpriseSettingDto?> GetEnterpriseSettingsAsync(CancellationToken ct = default);
+
+    // P2 CRUD & Settings Writes
+    Task<ApiWriteResult<ZoneSummaryDto>> CreateZoneAsync(CreateZoneModel model, CancellationToken ct = default);
+    Task<ApiWriteResult<ZoneSummaryDto>> UpdateZoneAsync(int id, UpdateZoneModel model, CancellationToken ct = default);
+    Task<ApiWriteResult<StatusChangeResponseDto>> UpdateZoneStatusAsync(int id, string status, CancellationToken ct = default);
+
+    Task<ApiWriteResult<EnterpriseUserItemDto>> UpdateUserAsync(int id, UpdateUserModel model, CancellationToken ct = default);
+    Task<ApiWriteResult<StatusChangeResponseDto>> UpdateUserStatusAsync(int id, string status, CancellationToken ct = default);
+
+    Task<ApiWriteResult<MeterListItemDto>> CreateMeterAsync(CreateMeterModel model, CancellationToken ct = default);
+    Task<ApiWriteResult<MeterListItemDto>> UpdateMeterAsync(int id, UpdateMeterModel model, CancellationToken ct = default);
+    Task<ApiWriteResult<StatusChangeResponseDto>> UpdateMeterStatusAsync(int id, string status, CancellationToken ct = default);
+
+    Task<ApiWriteResult<CustomerListItemDto>> CreateCustomerAsync(CreateCustomerModel model, CancellationToken ct = default);
+    Task<ApiWriteResult<CustomerListItemDto>> UpdateCustomerAsync(int id, UpdateCustomerModel model, CancellationToken ct = default);
+    Task<ApiWriteResult<StatusChangeResponseDto>> UpdateCustomerStatusAsync(int id, string status, CancellationToken ct = default);
+
+    Task<ApiWriteResult<EnterpriseSettingDto>> UpdateEnterpriseSettingsAsync(UpdateEnterpriseSettingModel model, CancellationToken ct = default);
+    Task<ApiWriteResult<ZoneSettingDto>> UpdateZoneSettingsAsync(UpdateZoneSettingModel model, CancellationToken ct = default);
+    Task<ApiWriteResult<UserProfileDto>> UpdateProfileAsync(UpdateProfileModel model, CancellationToken ct = default);
 }

@@ -1,4 +1,4 @@
-﻿@model MDMS.Frontend.Models.ZoneSettingDto?
+@model MDMS.Frontend.Models.ZoneSettingDto?
 
 @{
     Layout = "~/Views/Shared/_Layout.cshtml";
@@ -12,42 +12,54 @@
 
 <div class="dashboard-header">
     <div>
-        <h2>Zone Settings @(Model != null ? $"â€” {Model.ZoneName}" : "")</h2>
-        <p>Configured thresholds and notification channels (read-only in Phase 1).</p>
+        <h2>Zone Settings @(Model != null ? $"— {Model.ZoneName}" : "")</h2>
+        <p>Configure consumption thresholds and alert notification channels for your zone.</p>
     </div>
 </div>
 
 @if (Model != null)
 {
     <div class="dashboard-section">
-        <div class="row">
-            <div class="col-md-6 mb-3">
-                <label class="form-label">High Consumption Threshold (kWh)</label>
-                <input type="text" class="form-control" value="@Model.HighConsumptionThreshold" readonly />
-            </div>
-            <div class="col-md-6 mb-3">
-                <label class="form-label">Low Consumption Threshold (kWh)</label>
-                <input type="text" class="form-control" value="@Model.LowConsumptionThreshold" readonly />
-            </div>
-            <div class="col-md-6 mb-3">
-                <label class="form-label">Abnormal Reading Frequency (Hours)</label>
-                <input type="text" class="form-control" value="@Model.AbnormalReadingFrequencyHours" readonly />
-            </div>
-            <div class="col-md-6 mb-3">
-                <label class="form-label">Inactive Meter Duration (Days)</label>
-                <input type="text" class="form-control" value="@Model.InactiveMeterDurationDays" readonly />
-            </div>
-        </div>
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger small py-2" role="alert"></div>
 
-        <div class="form-check mb-2">
-            <input class="form-check-input" type="checkbox" checked="@Model.EmailEnabled" disabled />
-            <label class="form-check-label">Email Alerts Enabled</label>
-        </div>
-        <div class="form-check mb-3">
-            <input class="form-check-input" type="checkbox" checked="@Model.SmsEnabled" disabled />
-            <label class="form-check-label">SMS Alerts Enabled</label>
-        </div>
+        <form asp-action="Settings" method="post" novalidate>
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="ZoneId" value="@Model.ZoneId" />
+            <input type="hidden" name="zoneName" value="@Model.ZoneName" />
 
-        <button type="button" class="btn btn-primary" disabled>Save Settings (Phase 2)</button>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label" for="HighConsumptionThreshold">High Consumption Threshold (kWh) <span class="text-danger">*</span></label>
+                    <input type="number" step="0.01" min="1" max="100000" id="HighConsumptionThreshold" name="HighConsumptionThreshold" class="form-control" value="@Model.HighConsumptionThreshold" required />
+                    @Html.ValidationMessage("HighConsumptionThreshold", null, new { @class = "text-danger small" })
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label" for="LowConsumptionThreshold">Low Consumption Threshold (kWh) <span class="text-danger">*</span></label>
+                    <input type="number" step="0.01" min="0" max="10000" id="LowConsumptionThreshold" name="LowConsumptionThreshold" class="form-control" value="@Model.LowConsumptionThreshold" required />
+                    @Html.ValidationMessage("LowConsumptionThreshold", null, new { @class = "text-danger small" })
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label" for="AbnormalReadingFrequencyHours">Abnormal Reading Frequency (Hours) <span class="text-danger">*</span></label>
+                    <input type="number" min="1" max="168" id="AbnormalReadingFrequencyHours" name="AbnormalReadingFrequencyHours" class="form-control" value="@Model.AbnormalReadingFrequencyHours" required />
+                    @Html.ValidationMessage("AbnormalReadingFrequencyHours", null, new { @class = "text-danger small" })
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label" for="InactiveMeterDurationDays">Inactive Meter Duration (Days) <span class="text-danger">*</span></label>
+                    <input type="number" min="1" max="365" id="InactiveMeterDurationDays" name="InactiveMeterDurationDays" class="form-control" value="@Model.InactiveMeterDurationDays" required />
+                    @Html.ValidationMessage("InactiveMeterDurationDays", null, new { @class = "text-danger small" })
+                </div>
+            </div>
+
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" id="EmailEnabled" name="EmailEnabled" value="true" checked="@Model.EmailEnabled" />
+                <label class="form-check-label" for="EmailEnabled">Email Alerts Enabled</label>
+            </div>
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" id="SmsEnabled" name="SmsEnabled" value="true" checked="@Model.SmsEnabled" />
+                <label class="form-check-label" for="SmsEnabled">SMS Alerts Enabled</label>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Save Settings</button>
+        </form>
     </div>
 }
