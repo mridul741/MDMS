@@ -4,48 +4,47 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace MDMS.API.Controllers;
 
-[Authorize(Policy = "EndUserOnly")]
+[Authorize]
 [ApiController]
 [Route("api/[controller]")]
 public sealed class BillsController : ControllerBase
 {
     private readonly IEndUserReadService _endUserReadService;
+    private readonly IOperationsService _operationsService;
     private readonly ICurrentUserService _currentUser;
 
-    public BillsController(IEndUserReadService endUserReadService, ICurrentUserService currentUser)
+    public BillsController(
+        IEndUserReadService endUserReadService,
+        IOperationsService operationsService,
+        ICurrentUserService currentUser)
     {
         _endUserReadService = endUserReadService;
+        _operationsService = operationsService;
         _currentUser = currentUser;
     }
 
+    [Authorize(Policy = "EndUserOnly")]
     [HttpGet]
     public async Task<IActionResult> GetBills(
-        [FromQuery] string? status,
+        [FromQuery] string? status = null,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,
+        [FromQuery] string? search = null,
+        [FromQuery] string? sortBy = null,
+        [FromQuery] string? sortDir = null,
         CancellationToken cancellationToken = default)
     {
-        var user = await _currentUser.GetCurrentUserAsync(cancellationToken)
-            ?? throw new UnauthorizedAccessException("User account is not available.");
-        if (!user.IsActive)
-        {
-            throw new UnauthorizedAccessException("This account is deactivated.");
-        }
-
-        var result = await _endUserReadService.GetBillsAsync(user.DomainUserId, status, page, pageSize, cancellationToken);
+        var user = await RequireActiveUserAsync(cancellationToken);
+        var result = await _endUserReadService.GetBillsAsync(
+            user.DomainUserId, status, page, pageSize, search, sortBy, sortDir, cancellationToken);
         return Ok(result);
     }
 
+    [Authorize(Policy = "EndUserOnly")]
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetBillById(int id, CancellationToken cancellationToken)
     {
-        var user = await _currentUser.GetCurrentUserAsync(cancellationToken)
-            ?? throw new UnauthorizedAccessException("User account is not available.");
-        if (!user.IsActive)
-        {
-            throw new UnauthorizedAccessException("This account is deactivated.");
-        }
-
+        var user = await RequireActiveUserAsync(cancellationToken);
         var result = await _endUserReadService.GetBillByIdAsync(id, cancellationToken);
         if (result is null)
         {
@@ -58,5 +57,24 @@ public sealed class BillsController : ControllerBase
         }
 
         return Ok(result);
+    }
+
+    [HttpGet("{id:int}/pdf")]
+    public async Task<IActionResult> DownloadBillPdf(int id, CancellationToken cancellationToken)
+    {
+        var actor = await RequireActiveUserAsync(cancellationToken);
+        var file = await _operationsService.GenerateBillPdfAsync(id, actor, cancellationToken);
+        return File(file.Content, file.ContentType, file.FileName);
+    }
+
+    private async Task<CurrentUserContext> RequireActiveUserAsync(CancellationToken ct)
+    {
+        var user = await _currentUser.GetCurrentUserAsync(ct)
+            ?? throw new UnauthorizedAccessException("User account is not available.");
+        if (!user.IsActive)
+        {
+            throw new UnauthorizedAccessException("This account is deactivated.");
+        }
+        return user;
     }
 }

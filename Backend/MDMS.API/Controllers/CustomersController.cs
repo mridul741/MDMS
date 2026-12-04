@@ -1,4 +1,5 @@
 using MDMS.Application.DTOs.Crud;
+using MDMS.Application.DTOs.Operations;
 using MDMS.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -12,15 +13,18 @@ public sealed class CustomersController : ControllerBase
 {
     private readonly IZoneAdminReadService _zoneAdminReadService;
     private readonly ICrudWriteService _crudWriteService;
+    private readonly IOperationsService _operationsService;
     private readonly ICurrentUserService _currentUser;
 
     public CustomersController(
         IZoneAdminReadService zoneAdminReadService,
         ICrudWriteService crudWriteService,
+        IOperationsService operationsService,
         ICurrentUserService currentUser)
     {
         _zoneAdminReadService = zoneAdminReadService;
         _crudWriteService = crudWriteService;
+        _operationsService = operationsService;
         _currentUser = currentUser;
     }
 
@@ -30,6 +34,9 @@ public sealed class CustomersController : ControllerBase
         [FromQuery] string? search = null,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,
+        [FromQuery] string? status = null,
+        [FromQuery] string? sortBy = null,
+        [FromQuery] string? sortDir = null,
         CancellationToken cancellationToken = default)
     {
         var user = await RequireActiveUserAsync(cancellationToken);
@@ -43,7 +50,8 @@ public sealed class CustomersController : ControllerBase
             effectiveZoneId = user.ZoneId ?? throw new UnauthorizedAccessException("Zone Admin has no assigned zone.");
         }
 
-        var result = await _zoneAdminReadService.GetCustomersAsync(effectiveZoneId, search, page, pageSize, cancellationToken);
+        var result = await _zoneAdminReadService.GetCustomersAsync(
+            effectiveZoneId, search, page, pageSize, status, sortBy, sortDir, cancellationToken);
         return Ok(result);
     }
 
@@ -94,6 +102,16 @@ public sealed class CustomersController : ControllerBase
     {
         var actor = await RequireActiveUserAsync(cancellationToken);
         var result = await _crudWriteService.UpdateCustomerStatusAsync(id, request, actor, cancellationToken);
+        return Ok(result);
+    }
+
+    [HttpPost("bulk-deactivate")]
+    public async Task<IActionResult> BulkDeactivateCustomers(
+        [FromBody] BulkDeactivateRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var actor = await RequireActiveUserAsync(cancellationToken);
+        var result = await _operationsService.BulkDeactivateCustomersAsync(request, actor, cancellationToken);
         return Ok(result);
     }
 

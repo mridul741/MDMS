@@ -25,9 +25,14 @@ public sealed class ZonesController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetZones(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetZones(
+        [FromQuery] string? search = null,
+        [FromQuery] string? status = null,
+        [FromQuery] string? sortBy = null,
+        [FromQuery] string? sortDir = null,
+        CancellationToken cancellationToken = default)
     {
-        var result = await _enterpriseAdminReadService.GetZonesAsync(cancellationToken);
+        var result = await _enterpriseAdminReadService.GetZonesAsync(search, status, sortBy, sortDir, cancellationToken);
         return Ok(result);
     }
 
