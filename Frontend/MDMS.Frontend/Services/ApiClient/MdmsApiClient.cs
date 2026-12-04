@@ -49,15 +49,19 @@ public sealed class MdmsApiClient : IMdmsApiClient
                 ("endDate", endDate?.ToString("O"))),
             ct);
 
-    public Task<IReadOnlyList<NotificationDto>?> GetNotificationsAsync(
+    public async Task<IReadOnlyList<NotificationDto>?> GetNotificationsAsync(
         int? userId = null,
         bool unreadOnly = false,
         CancellationToken ct = default)
-        => GetOrDefaultAsync<IReadOnlyList<NotificationDto>>(
+    {
+        var feed = await GetOrDefaultAsync<NotificationsFeedDto>(
             BuildUrl("api/notifications",
-                ("userId", userId?.ToString()),
                 ("unreadOnly", unreadOnly ? "true" : "false")),
             ct);
+        return feed?.Items ?? Array.Empty<NotificationDto>();
+    }
+
+    private sealed record NotificationsFeedDto(int UnreadCount, IReadOnlyList<NotificationDto> Items);
 
     public Task<UserProfileDto?> GetProfileAsync(int? userId = null, CancellationToken ct = default)
         => GetOrDefaultAsync<UserProfileDto>(BuildUrl("api/settings/profile", ("userId", userId?.ToString())), ct);

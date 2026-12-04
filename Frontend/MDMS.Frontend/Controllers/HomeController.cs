@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using MDMS.Frontend.Models;
 
@@ -8,7 +9,17 @@ public class HomeController : Controller
 {
     public IActionResult Index()
     {
-        return View();
+        if (User.Identity?.IsAuthenticated != true)
+        {
+            return Redirect("/login");
+        }
+
+        return User.FindFirstValue(ClaimTypes.Role) switch
+        {
+            "EnterpriseAdmin" => RedirectToAction("Dashboard", "EnterpriseAdmin"),
+            "ZoneAdmin" => RedirectToAction("Dashboard", "ZoneAdmin"),
+            _ => RedirectToAction("Dashboard", "EndUser")
+        };
     }
 
     public IActionResult Privacy()

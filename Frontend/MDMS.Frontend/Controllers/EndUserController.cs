@@ -1,10 +1,12 @@
 using MDMS.Frontend.Models;
 using MDMS.Frontend.Services.ApiClient;
 using MDMS.Frontend.ViewModels;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MDMS.Frontend.Controllers
 {
+    [Authorize(Roles = "Customer")]
     public class EndUserController : Controller
     {
         private readonly IMdmsApiClient _apiClient;
