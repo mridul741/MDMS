@@ -50,7 +50,12 @@ builder.Services
         };
     });
 
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("EnterpriseOnly", policy => policy.RequireRole("EnterpriseAdmin"));
+    options.AddPolicy("ZoneAdminOrEnterprise", policy => policy.RequireRole("ZoneAdmin", "EnterpriseAdmin"));
+    options.AddPolicy("EndUserOnly", policy => policy.RequireRole("Customer"));
+});
 
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
     ?? new[] { "http://localhost:5200", "https://localhost:7200" };

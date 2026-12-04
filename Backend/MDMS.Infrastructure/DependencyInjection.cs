@@ -36,6 +36,10 @@ public static class DependencyInjection
             .AddEntityFrameworkStores<MdmsDbContext>()
             .AddDefaultTokenProviders();
 
+        services.AddHttpContextAccessor();
+        services.AddScoped<IEmailService, SmtpEmailService>();
+        services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<IEndUserReadService, EndUserReadService>();
         services.AddScoped<IZoneAdminReadService, ZoneAdminReadService>();
         services.AddScoped<IEnterpriseAdminReadService, EnterpriseAdminReadService>();
