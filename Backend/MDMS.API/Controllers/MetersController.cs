@@ -1,3 +1,4 @@
+using MDMS.Application.DTOs.Crud;
 using MDMS.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -11,15 +12,18 @@ public sealed class MetersController : ControllerBase
 {
     private readonly IEndUserReadService _endUserReadService;
     private readonly IZoneAdminReadService _zoneAdminReadService;
+    private readonly ICrudWriteService _crudWriteService;
     private readonly ICurrentUserService _currentUser;
 
     public MetersController(
         IEndUserReadService endUserReadService,
         IZoneAdminReadService zoneAdminReadService,
+        ICrudWriteService crudWriteService,
         ICurrentUserService currentUser)
     {
         _endUserReadService = endUserReadService;
         _zoneAdminReadService = zoneAdminReadService;
+        _crudWriteService = crudWriteService;
         _currentUser = currentUser;
     }
 
@@ -67,6 +71,41 @@ public sealed class MetersController : ControllerBase
             throw new UnauthorizedAccessException("Zone Admin cannot access a meter in another zone.");
         }
 
+        return Ok(result);
+    }
+
+    [Authorize(Policy = "ZoneAdminOrEnterprise")]
+    [HttpPost]
+    public async Task<IActionResult> CreateMeter(
+        [FromBody] CreateMeterRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var actor = await RequireActiveUserAsync(cancellationToken);
+        var created = await _crudWriteService.CreateMeterAsync(request, actor, cancellationToken);
+        return CreatedAtAction(nameof(GetMeterById), new { id = created.Id }, created);
+    }
+
+    [Authorize(Policy = "ZoneAdminOrEnterprise")]
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> UpdateMeter(
+        int id,
+        [FromBody] UpdateMeterRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var actor = await RequireActiveUserAsync(cancellationToken);
+        var updated = await _crudWriteService.UpdateMeterAsync(id, request, actor, cancellationToken);
+        return Ok(updated);
+    }
+
+    [Authorize(Policy = "ZoneAdminOrEnterprise")]
+    [HttpPatch("{id:int}/status")]
+    public async Task<IActionResult> UpdateMeterStatus(
+        int id,
+        [FromBody] UpdateStatusRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var actor = await RequireActiveUserAsync(cancellationToken);
+        var result = await _crudWriteService.UpdateMeterStatusAsync(id, request, actor, cancellationToken);
         return Ok(result);
     }
 

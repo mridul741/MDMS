@@ -1,3 +1,4 @@
+using MDMS.Application.DTOs.Crud;
 using MDMS.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -10,11 +11,16 @@ namespace MDMS.API.Controllers;
 public sealed class CustomersController : ControllerBase
 {
     private readonly IZoneAdminReadService _zoneAdminReadService;
+    private readonly ICrudWriteService _crudWriteService;
     private readonly ICurrentUserService _currentUser;
 
-    public CustomersController(IZoneAdminReadService zoneAdminReadService, ICurrentUserService currentUser)
+    public CustomersController(
+        IZoneAdminReadService zoneAdminReadService,
+        ICrudWriteService crudWriteService,
+        ICurrentUserService currentUser)
     {
         _zoneAdminReadService = zoneAdminReadService;
+        _crudWriteService = crudWriteService;
         _currentUser = currentUser;
     }
 
@@ -56,6 +62,38 @@ public sealed class CustomersController : ControllerBase
             throw new UnauthorizedAccessException("Zone Admin cannot access a customer in another zone.");
         }
 
+        return Ok(result);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> CreateCustomer(
+        [FromBody] CreateCustomerRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var actor = await RequireActiveUserAsync(cancellationToken);
+        var created = await _crudWriteService.CreateCustomerAsync(request, actor, cancellationToken);
+        return CreatedAtAction(nameof(GetCustomerById), new { id = created.Id }, created);
+    }
+
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> UpdateCustomer(
+        int id,
+        [FromBody] UpdateCustomerRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var actor = await RequireActiveUserAsync(cancellationToken);
+        var updated = await _crudWriteService.UpdateCustomerAsync(id, request, actor, cancellationToken);
+        return Ok(updated);
+    }
+
+    [HttpPatch("{id:int}/status")]
+    public async Task<IActionResult> UpdateCustomerStatus(
+        int id,
+        [FromBody] UpdateStatusRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var actor = await RequireActiveUserAsync(cancellationToken);
+        var result = await _crudWriteService.UpdateCustomerStatusAsync(id, request, actor, cancellationToken);
         return Ok(result);
     }
 

@@ -1,3 +1,4 @@
+using MDMS.Application.DTOs.Crud;
 using MDMS.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -12,17 +13,20 @@ public sealed class SettingsController : ControllerBase
     private readonly IEndUserReadService _endUserReadService;
     private readonly IZoneAdminReadService _zoneAdminReadService;
     private readonly IEnterpriseAdminReadService _enterpriseAdminReadService;
+    private readonly ICrudWriteService _crudWriteService;
     private readonly ICurrentUserService _currentUser;
 
     public SettingsController(
         IEndUserReadService endUserReadService,
         IZoneAdminReadService zoneAdminReadService,
         IEnterpriseAdminReadService enterpriseAdminReadService,
+        ICrudWriteService crudWriteService,
         ICurrentUserService currentUser)
     {
         _endUserReadService = endUserReadService;
         _zoneAdminReadService = zoneAdminReadService;
         _enterpriseAdminReadService = enterpriseAdminReadService;
+        _crudWriteService = crudWriteService;
         _currentUser = currentUser;
     }
 
@@ -34,6 +38,16 @@ public sealed class SettingsController : ControllerBase
         return result is null
             ? NotFound(new { status = 404, title = "Not Found", detail = "User profile was not found." })
             : Ok(result);
+    }
+
+    [HttpPut("profile")]
+    public async Task<IActionResult> UpdateProfile(
+        [FromBody] UpdateProfileRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var actor = await RequireActiveUserAsync(cancellationToken);
+        var updated = await _crudWriteService.UpdateProfileAsync(request, actor, cancellationToken);
+        return Ok(updated);
     }
 
     [Authorize(Policy = "ZoneAdminOrEnterprise")]
@@ -59,6 +73,17 @@ public sealed class SettingsController : ControllerBase
             : Ok(result);
     }
 
+    [Authorize(Policy = "ZoneAdminOrEnterprise")]
+    [HttpPut("zone")]
+    public async Task<IActionResult> UpdateZoneSettings(
+        [FromBody] UpdateZoneSettingRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var actor = await RequireActiveUserAsync(cancellationToken);
+        var updated = await _crudWriteService.UpdateZoneSettingsAsync(request, actor, cancellationToken);
+        return Ok(updated);
+    }
+
     [Authorize(Policy = "EnterpriseOnly")]
     [HttpGet("enterprise")]
     public async Task<IActionResult> GetEnterpriseSettings(CancellationToken cancellationToken = default)
@@ -68,6 +93,17 @@ public sealed class SettingsController : ControllerBase
         return result is null
             ? NotFound(new { status = 404, title = "Not Found", detail = "Enterprise settings were not found." })
             : Ok(result);
+    }
+
+    [Authorize(Policy = "EnterpriseOnly")]
+    [HttpPut("enterprise")]
+    public async Task<IActionResult> UpdateEnterpriseSettings(
+        [FromBody] UpdateEnterpriseSettingRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var actor = await RequireActiveUserAsync(cancellationToken);
+        var updated = await _crudWriteService.UpdateEnterpriseSettingsAsync(request, actor, cancellationToken);
+        return Ok(updated);
     }
 
     private async Task<CurrentUserContext> RequireActiveUserAsync(CancellationToken ct)
