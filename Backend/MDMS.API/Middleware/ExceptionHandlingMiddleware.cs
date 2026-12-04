@@ -1,10 +1,12 @@
 using System.Net;
 using System.Text.Json;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace MDMS.API.Middleware;
 
 /// <summary>
-/// Catches unhandled exceptions and maps them to predictable JSON error responses.
+/// Catches unhandled exceptions and maps them to predictable ProblemDetails JSON responses.
 /// </summary>
 public sealed class ExceptionHandlingMiddleware
 {
@@ -31,11 +33,26 @@ public sealed class ExceptionHandlingMiddleware
         catch (KeyNotFoundException ex)
         {
             _logger.LogWarning(ex, "Resource not found for {Path}", context.Request.Path);
-            await WriteErrorResponseAsync(
+            await WriteProblemDetailsAsync(context, HttpStatusCode.NotFound, "Not Found", ex.Message);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            _logger.LogWarning(ex, "Forbidden access for {Path}", context.Request.Path);
+            await WriteProblemDetailsAsync(context, HttpStatusCode.Forbidden, "Forbidden", ex.Message);
+        }
+        catch (ArgumentException ex)
+        {
+            _logger.LogWarning(ex, "Validation error for {Path}", context.Request.Path);
+            await WriteProblemDetailsAsync(context, HttpStatusCode.BadRequest, "Bad Request", ex.Message);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            _logger.LogWarning(ex, "Concurrency conflict for {Path}", context.Request.Path);
+            await WriteProblemDetailsAsync(
                 context,
-                HttpStatusCode.NotFound,
-                "Not Found",
-                ex.Message);
+                HttpStatusCode.Conflict,
+                "Conflict",
+                "The record was modified by another user. Please refresh and try again.");
         }
         catch (Exception ex)
         {
@@ -44,7 +61,7 @@ public sealed class ExceptionHandlingMiddleware
                 ? ex.Message
                 : "An unexpected server error occurred.";
 
-            await WriteErrorResponseAsync(
+            await WriteProblemDetailsAsync(
                 context,
                 HttpStatusCode.InternalServerError,
                 "Internal Server Error",
@@ -52,7 +69,7 @@ public sealed class ExceptionHandlingMiddleware
         }
     }
 
-    private static async Task WriteErrorResponseAsync(
+    private static async Task WriteProblemDetailsAsync(
         HttpContext context,
         HttpStatusCode statusCode,
         string title,
@@ -65,16 +82,17 @@ public sealed class ExceptionHandlingMiddleware
 
         context.Response.Clear();
         context.Response.StatusCode = (int)statusCode;
-        context.Response.ContentType = "application/json";
+        context.Response.ContentType = "application/problem+json";
 
-        var payload = new
+        var problem = new ProblemDetails
         {
-            status = (int)statusCode,
-            title,
-            detail,
-            traceId = context.TraceIdentifier
+            Status = (int)statusCode,
+            Title = title,
+            Detail = detail,
+            Instance = context.Request.Path
         };
+        problem.Extensions["traceId"] = context.TraceIdentifier;
 
-        await context.Response.WriteAsync(JsonSerializer.Serialize(payload));
+        await context.Response.WriteAsync(JsonSerializer.Serialize(problem));
     }
 }

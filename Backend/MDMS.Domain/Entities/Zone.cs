@@ -12,6 +12,9 @@ public sealed class Zone
     public string Description { get; set; } = string.Empty;
     public int? AssignedAdminId { get; set; }
     public EntityStatus Status { get; set; } = EntityStatus.Active;
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
+    public uint Version { get; set; }
 
     public User? AssignedAdmin { get; set; }
     public ICollection<User> Users { get; set; } = new List<User>();
