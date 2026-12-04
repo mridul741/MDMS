@@ -25,17 +25,26 @@ public sealed class MdmsApiClient : IMdmsApiClient
         string? status = null,
         int page = 1,
         int pageSize = 10,
+        string? search = null,
+        string? sortBy = null,
+        string? sortDir = null,
         CancellationToken ct = default)
         => GetOrDefaultAsync<PagedResultDto<BillSummaryDto>>(
             BuildUrl("api/bills",
                 ("customerId", customerId?.ToString()),
                 ("status", status),
                 ("page", page.ToString()),
-                ("pageSize", pageSize.ToString())),
+                ("pageSize", pageSize.ToString()),
+                ("search", search),
+                ("sortBy", sortBy),
+                ("sortDir", sortDir)),
             ct);
 
     public Task<BillDetailDto?> GetBillByIdAsync(int id, CancellationToken ct = default)
         => GetOrDefaultAsync<BillDetailDto>($"api/bills/{id}", ct);
+
+    public Task<DownloadedFileDto?> DownloadBillPdfAsync(int billId, CancellationToken ct = default)
+        => DownloadFileAsync($"api/bills/{billId}/pdf", ct);
 
     public Task<MeterReadingsResponseDto?> GetMeterReadingsAsync(
         int meterId,
@@ -77,6 +86,8 @@ public sealed class MdmsApiClient : IMdmsApiClient
         string? status = null,
         int page = 1,
         int pageSize = 10,
+        string? sortBy = null,
+        string? sortDir = null,
         CancellationToken ct = default)
         => GetOrDefaultAsync<MetersListResponseDto>(
             BuildUrl("api/meters",
@@ -85,7 +96,9 @@ public sealed class MdmsApiClient : IMdmsApiClient
                 ("search", search),
                 ("status", status),
                 ("page", page.ToString()),
-                ("pageSize", pageSize.ToString())),
+                ("pageSize", pageSize.ToString()),
+                ("sortBy", sortBy),
+                ("sortDir", sortDir)),
             ct);
 
     public Task<MeterDetailDto?> GetMeterByIdAsync(int id, CancellationToken ct = default)
@@ -96,13 +109,19 @@ public sealed class MdmsApiClient : IMdmsApiClient
         string? search = null,
         int page = 1,
         int pageSize = 10,
+        string? status = null,
+        string? sortBy = null,
+        string? sortDir = null,
         CancellationToken ct = default)
         => GetOrDefaultAsync<PagedResultDto<CustomerListItemDto>>(
             BuildUrl("api/customers",
                 ("zoneId", zoneId?.ToString()),
                 ("search", search),
                 ("page", page.ToString()),
-                ("pageSize", pageSize.ToString())),
+                ("pageSize", pageSize.ToString()),
+                ("status", status),
+                ("sortBy", sortBy),
+                ("sortDir", sortDir)),
             ct);
 
     public Task<CustomerDetailDto?> GetCustomerByIdAsync(int id, CancellationToken ct = default)
@@ -115,6 +134,9 @@ public sealed class MdmsApiClient : IMdmsApiClient
         string? status = null,
         int page = 1,
         int pageSize = 20,
+        string? search = null,
+        string? sortBy = null,
+        string? sortDir = null,
         CancellationToken ct = default)
         => GetOrDefaultAsync<PagedResultDto<AlertDto>>(
             BuildUrl("api/alerts",
@@ -123,7 +145,10 @@ public sealed class MdmsApiClient : IMdmsApiClient
                 ("severity", severity),
                 ("status", status),
                 ("page", page.ToString()),
-                ("pageSize", pageSize.ToString())),
+                ("pageSize", pageSize.ToString()),
+                ("search", search),
+                ("sortBy", sortBy),
+                ("sortDir", sortDir)),
             ct);
 
     public Task<ZoneSettingDto?> GetZoneSettingsAsync(int? zoneId = null, CancellationToken ct = default)
@@ -132,14 +157,40 @@ public sealed class MdmsApiClient : IMdmsApiClient
     public Task<EnterpriseDashboardDto?> GetEnterpriseDashboardAsync(CancellationToken ct = default)
         => GetOrDefaultAsync<EnterpriseDashboardDto>("api/dashboard/enterprise", ct);
 
-    public Task<IReadOnlyList<ZoneSummaryDto>?> GetZonesAsync(CancellationToken ct = default)
-        => GetOrDefaultAsync<IReadOnlyList<ZoneSummaryDto>>("api/zones", ct);
+    public Task<IReadOnlyList<ZoneSummaryDto>?> GetZonesAsync(
+        string? search = null,
+        string? status = null,
+        string? sortBy = null,
+        string? sortDir = null,
+        CancellationToken ct = default)
+        => GetOrDefaultAsync<IReadOnlyList<ZoneSummaryDto>>(
+            BuildUrl("api/zones",
+                ("search", search),
+                ("status", status),
+                ("sortBy", sortBy),
+                ("sortDir", sortDir)),
+            ct);
 
     public Task<ZoneDetailDto?> GetZoneByIdAsync(int id, CancellationToken ct = default)
         => GetOrDefaultAsync<ZoneDetailDto>($"api/zones/{id}", ct);
 
-    public Task<EnterpriseUsersResponseDto?> GetUsersAsync(int? year = null, CancellationToken ct = default)
-        => GetOrDefaultAsync<EnterpriseUsersResponseDto>(BuildUrl("api/users", ("year", year?.ToString())), ct);
+    public Task<EnterpriseUsersResponseDto?> GetUsersAsync(
+        int? year = null,
+        string? search = null,
+        string? role = null,
+        string? status = null,
+        string? sortBy = null,
+        string? sortDir = null,
+        CancellationToken ct = default)
+        => GetOrDefaultAsync<EnterpriseUsersResponseDto>(
+            BuildUrl("api/users",
+                ("year", year?.ToString()),
+                ("search", search),
+                ("role", role),
+                ("status", status),
+                ("sortBy", sortBy),
+                ("sortDir", sortDir)),
+            ct);
 
     public Task<PagedResultDto<AuditLogDto>?> GetAuditLogsAsync(
         string? user = null,
@@ -148,6 +199,8 @@ public sealed class MdmsApiClient : IMdmsApiClient
         DateTime? toDate = null,
         int page = 1,
         int pageSize = 20,
+        string? sortBy = null,
+        string? sortDir = null,
         CancellationToken ct = default)
         => GetOrDefaultAsync<PagedResultDto<AuditLogDto>>(
             BuildUrl("api/audit-logs",
@@ -156,7 +209,9 @@ public sealed class MdmsApiClient : IMdmsApiClient
                 ("fromDate", fromDate?.ToString("yyyy-MM-dd")),
                 ("toDate", toDate?.ToString("yyyy-MM-dd")),
                 ("page", page.ToString()),
-                ("pageSize", pageSize.ToString())),
+                ("pageSize", pageSize.ToString()),
+                ("sortBy", sortBy),
+                ("sortDir", sortDir)),
             ct);
 
     public Task<EnterpriseSettingDto?> GetEnterpriseSettingsAsync(CancellationToken ct = default)
@@ -203,6 +258,81 @@ public sealed class MdmsApiClient : IMdmsApiClient
 
     public Task<ApiWriteResult<UserProfileDto>> UpdateProfileAsync(UpdateProfileModel model, CancellationToken ct = default)
         => SendWriteAsync<UserProfileDto>(HttpMethod.Put, "api/settings/profile", model, ct);
+
+    public Task<ApiWriteResult<CsvImportPreviewDto>> PreviewCustomersCsvAsync(Stream fileStream, string fileName, CancellationToken ct = default)
+        => UploadCsvPreviewAsync("api/imports/customers/preview", fileStream, fileName, ct);
+
+    public Task<ApiWriteResult<CsvImportCommitResultDto>> CommitCustomersCsvAsync(int importJobId, CancellationToken ct = default)
+        => SendWriteAsync<CsvImportCommitResultDto>(HttpMethod.Post, $"api/imports/customers/commit?importJobId={importJobId}", new { }, ct);
+
+    public Task<ApiWriteResult<CsvImportPreviewDto>> PreviewMetersCsvAsync(Stream fileStream, string fileName, CancellationToken ct = default)
+        => UploadCsvPreviewAsync("api/imports/meters/preview", fileStream, fileName, ct);
+
+    public Task<ApiWriteResult<CsvImportCommitResultDto>> CommitMetersCsvAsync(int importJobId, CancellationToken ct = default)
+        => SendWriteAsync<CsvImportCommitResultDto>(HttpMethod.Post, $"api/imports/meters/commit?importJobId={importJobId}", new { }, ct);
+
+    public Task<ApiWriteResult<BulkDeactivateResponseDto>> BulkDeactivateMetersAsync(IReadOnlyList<int> ids, CancellationToken ct = default)
+        => SendWriteAsync<BulkDeactivateResponseDto>(HttpMethod.Post, "api/meters/bulk-deactivate", new { ids }, ct);
+
+    public Task<ApiWriteResult<BulkDeactivateResponseDto>> BulkDeactivateCustomersAsync(IReadOnlyList<int> ids, CancellationToken ct = default)
+        => SendWriteAsync<BulkDeactivateResponseDto>(HttpMethod.Post, "api/customers/bulk-deactivate", new { ids }, ct);
+
+    public Task<DownloadedFileDto?> ExportMetersCsvAsync(int? zoneId = null, string? search = null, string? status = null, CancellationToken ct = default)
+        => DownloadFileAsync(BuildUrl("api/exports/meters", ("zoneId", zoneId?.ToString()), ("search", search), ("status", status)), ct);
+
+    public Task<DownloadedFileDto?> ExportCustomersCsvAsync(int? zoneId = null, string? search = null, string? status = null, CancellationToken ct = default)
+        => DownloadFileAsync(BuildUrl("api/exports/customers", ("zoneId", zoneId?.ToString()), ("search", search), ("status", status)), ct);
+
+    public Task<DownloadedFileDto?> ExportAuditLogsReportAsync(string format = "pdf", string? user = null, string? status = null, DateTime? fromDate = null, DateTime? toDate = null, CancellationToken ct = default)
+        => DownloadFileAsync(BuildUrl("api/reports/audit-logs", ("format", format), ("user", user), ("status", status), ("fromDate", fromDate?.ToString("yyyy-MM-dd")), ("toDate", toDate?.ToString("yyyy-MM-dd"))), ct);
+
+    public Task<ConsumptionReportDto?> GetConsumptionReportAsync(int? zoneId = null, int? meterId = null, string range = "Month", DateTime? startDate = null, DateTime? endDate = null, CancellationToken ct = default)
+        => GetOrDefaultAsync<ConsumptionReportDto>(BuildUrl("api/reports/consumption", ("zoneId", zoneId?.ToString()), ("meterId", meterId?.ToString()), ("range", range), ("startDate", startDate?.ToString("yyyy-MM-dd")), ("endDate", endDate?.ToString("yyyy-MM-dd"))), ct);
+
+    private async Task<ApiWriteResult<CsvImportPreviewDto>> UploadCsvPreviewAsync(
+        string relativeUrl,
+        Stream fileStream,
+        string fileName,
+        CancellationToken ct)
+    {
+        try
+        {
+            using var content = new MultipartFormDataContent();
+            using var streamContent = new StreamContent(fileStream);
+            content.Add(streamContent, "file", fileName);
+            using var response = await _httpClient.PostAsync(relativeUrl, content, ct);
+            if (response.IsSuccessStatusCode)
+            {
+                var data = await response.Content.ReadFromJsonAsync<CsvImportPreviewDto>(cancellationToken: ct);
+                return new ApiWriteResult<CsvImportPreviewDto>(true, data);
+            }
+
+            var (message, errors) = await ParseProblemDetailsAsync(response, ct);
+            return new ApiWriteResult<CsvImportPreviewDto>(false, null, message, errors);
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogError(ex, "Backend API CSV upload failed for {Url}", relativeUrl);
+            return new ApiWriteResult<CsvImportPreviewDto>(false, null, "Unable to connect to MDMS.API.");
+        }
+    }
+
+    private async Task<DownloadedFileDto?> DownloadFileAsync(string relativeUrl, CancellationToken ct)
+    {
+        using var response = await _httpClient.GetAsync(relativeUrl, ct);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        response.EnsureSuccessStatusCode();
+        var bytes = await response.Content.ReadAsByteArrayAsync(ct);
+        var contentType = response.Content.Headers.ContentType?.MediaType ?? "application/octet-stream";
+        var fileName = response.Content.Headers.ContentDisposition?.FileNameStar
+            ?? response.Content.Headers.ContentDisposition?.FileName?.Trim('"')
+            ?? "export.bin";
+        return new DownloadedFileDto(bytes, contentType, fileName);
+    }
 
     private async Task<ApiWriteResult<T>> SendWriteAsync<T>(
         HttpMethod method,

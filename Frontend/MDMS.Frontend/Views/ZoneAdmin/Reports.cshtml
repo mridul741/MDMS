@@ -1,10 +1,12 @@
-﻿@using System.Text.Json
-@model MDMS.Frontend.Models.MeterReadingsResponseDto?
+@using System.Text.Json
+@using MDMS.Frontend.Models
+@model MeterReadingsResponseDto?
 
 @{
     Layout = "~/Views/Shared/_Layout.cshtml";
     ViewData["Title"] = "Reports & Analytics";
-    var meters = ViewBag.Meters as IReadOnlyList<MDMS.Frontend.Models.MeterListItemDto> ?? Array.Empty<MDMS.Frontend.Models.MeterListItemDto>();
+    var meters = ViewBag.Meters as IReadOnlyList<MeterListItemDto> ?? Array.Empty<MeterListItemDto>();
+    var report = ViewBag.ConsumptionReport as ConsumptionReportDto;
     var range = (ViewBag.Range as string) ?? "Week";
 }
 
@@ -13,12 +15,15 @@
     <div class="alert alert-danger" role="alert">@ViewBag.ApiError</div>
 }
 
-<div class="dashboard-header">
+<div class="dashboard-header d-flex flex-wrap justify-content-between align-items-center gap-2">
     <div>
-        <h2>Zone Reports & Analytics</h2>
-        <p>Energy usage trends by meter and date range.</p>
+        <h2>Zone Reports &amp; Analytics</h2>
+        <p class="mb-0">Energy usage trends by meter and date range.</p>
     </div>
-    <button type="button" class="btn btn-sm btn-primary" onclick="window.print()">Print Report</button>
+    <div class="d-flex gap-2">
+        <a asp-action="ExportMetersCsv" class="btn btn-sm btn-outline-success">Export CSV</a>
+        <button type="button" class="btn btn-sm btn-primary" onclick="window.print()">Print / Save PDF</button>
+    </div>
 </div>
 
 <div class="dashboard-section">
@@ -28,16 +33,17 @@
             <select name="meterId" class="form-select form-select-sm">
                 @foreach (var m in meters)
                 {
-                    <option value="@m.Id" selected="@(Model?.MeterId == m.Id)">@m.MeterNumber â€” @m.OwnerName</option>
+                    <option value="@m.Id" selected="@(Model?.MeterId == m.Id)">@m.MeterNumber — @m.OwnerName</option>
                 }
             </select>
         </div>
         <div class="col-md-2">
             <label class="form-label">Range</label>
             <select name="range" class="form-select form-select-sm">
-                <option value="Day" selected="@(range == "Day")">Day</option>
-                <option value="Week" selected="@(range == "Week")">Week</option>
-                <option value="Month" selected="@(range == "Month")">Month</option>
+                @foreach (var r in new[] { "Day", "Week", "Month", "Year" })
+                {
+                    <option value="@r" selected="@(string.Equals(range, r, StringComparison.OrdinalIgnoreCase))">@r</option>
+                }
             </select>
         </div>
         <div class="col-md-2">
@@ -53,7 +59,7 @@
         </div>
     </form>
 
-    @if (Model != null)
+    @if (Model != null || report != null)
     {
         <div style="height: 260px;">
             <canvas id="zoneReportChart"></canvas>
@@ -97,17 +103,31 @@
         (() => {
             const ctx = document.getElementById('zoneReportChart');
             if (!ctx || typeof Chart === 'undefined') return;
-            const currentSeries = @Html.Raw(JsonSerializer.Serialize(Model?.CurrentPeriodSeries ?? Array.Empty<MDMS.Frontend.Models.ChartPointDto>()));
+            const current = @Html.Raw(JsonSerializer.Serialize(Model?.CurrentPeriodSeries ?? report?.Series ?? Array.Empty<ChartPointDto>()));
+            const previous = @Html.Raw(JsonSerializer.Serialize(Model?.PreviousPeriodSeries ?? Array.Empty<ChartPointDto>()));
+            const datasets = [{
+                label: 'Current Period (kWh)',
+                data: current.map(p => p.Value ?? p.value),
+                borderColor: '#0d6efd',
+                backgroundColor: 'rgba(13, 110, 253, 0.15)',
+                fill: true,
+                tension: 0.3
+            }];
+            if (previous.length > 0) {
+                datasets.push({
+                    label: 'Previous Period (kWh)',
+                    data: previous.map(p => p.Value ?? p.value),
+                    borderColor: '#6c757d',
+                    borderDash: [5, 5],
+                    fill: false,
+                    tension: 0.3
+                });
+            }
             new Chart(ctx, {
                 type: 'line',
                 data: {
-                    labels: currentSeries.map(x => x.Label ?? x.label),
-                    datasets: [{
-                        label: 'Usage (kWh)',
-                        data: currentSeries.map(x => x.Value ?? x.value),
-                        borderColor: '#0d6efd',
-                        tension: 0.3
-                    }]
+                    labels: current.map(p => p.Label ?? p.label),
+                    datasets
                 },
                 options: { responsive: true, maintainAspectRatio: false }
             });

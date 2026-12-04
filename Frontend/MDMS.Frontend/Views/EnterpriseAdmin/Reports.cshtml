@@ -1,10 +1,16 @@
-﻿@using System.Text.Json
+@using System.Text.Json
+@using MDMS.Frontend.Models
 @model MDMS.Frontend.Models.EnterpriseDashboardDto?
 
 @{
     ViewData["Title"] = "Enterprise Reports";
     Layout = "~/Views/Shared/_Layout.cshtml";
-    var zones = ViewBag.Zones as IReadOnlyList<MDMS.Frontend.Models.ZoneSummaryDto> ?? Array.Empty<MDMS.Frontend.Models.ZoneSummaryDto>();
+    var zones = ViewBag.Zones as IReadOnlyList<ZoneSummaryDto> ?? Array.Empty<ZoneSummaryDto>();
+    var report = ViewBag.ConsumptionReport as ConsumptionReportDto;
+    var selectedZoneId = ViewBag.ZoneId as int?;
+    var range = ViewBag.Range as string ?? "Month";
+    var startDate = ViewBag.StartDate as string;
+    var endDate = ViewBag.EndDate as string;
 }
 
 @if (ViewBag.ApiError != null)
@@ -12,19 +18,70 @@
     <div class="alert alert-danger" role="alert">@ViewBag.ApiError</div>
 }
 
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
     <div>
-        <h2>Enterprise Reports & Analytics</h2>
+        <h2 class="mb-0">Enterprise Reports &amp; Analytics</h2>
         <p class="text-muted mb-0">Compare consumption and meter distribution across zones.</p>
     </div>
-    <button type="button" class="btn btn-sm btn-primary" onclick="window.print()">Print Report</button>
+    <div class="d-flex gap-2">
+        <a asp-action="ExportMetersCsv" asp-route-zoneId="@selectedZoneId" class="btn btn-sm btn-outline-success">Export CSV</a>
+        <button type="button" class="btn btn-sm btn-primary" onclick="window.print()">Print / Save PDF</button>
+    </div>
 </div>
+
+<div class="card p-4 mb-4">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Zone</label>
+            <select name="zoneId" class="form-select form-select-sm">
+                <option value="">All Zones</option>
+                @foreach (var z in zones)
+                {
+                    <option value="@z.Id" selected="@(selectedZoneId == z.Id)">@z.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small mb-1">Range</label>
+            <select name="range" class="form-select form-select-sm">
+                @foreach (var r in new[] { "Day", "Week", "Month", "Year" })
+                {
+                    <option value="@r" selected="@(string.Equals(range, r, StringComparison.OrdinalIgnoreCase))">@r</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">Start Date</label>
+            <input type="date" name="startDate" value="@startDate" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small mb-1">End Date</label>
+            <input type="date" name="endDate" value="@endDate" class="form-control form-control-sm" />
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-sm btn-primary w-100">Apply</button>
+        </div>
+    </form>
+</div>
+
+@if (report != null)
+{
+    <div class="card p-4 mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">Consumption Trend (@report.Range)</h5>
+            <span class="badge bg-primary">Total: @report.TotalConsumptionKwh.ToString("N2") kWh</span>
+        </div>
+        <div style="height: 280px;">
+            <canvas id="enterpriseConsumptionSeriesChart"></canvas>
+        </div>
+    </div>
+}
 
 @if (Model != null)
 {
     <div class="card p-4 mb-4">
         <h5 class="mb-3">Zone Consumption Comparison (kWh)</h5>
-        <div style="height: 280px;">
+        <div style="height: 260px;">
             <canvas id="enterpriseReportChart"></canvas>
         </div>
     </div>
@@ -55,21 +112,43 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     <script>
         (() => {
+            if (typeof Chart === 'undefined') return;
+            const seriesCtx = document.getElementById('enterpriseConsumptionSeriesChart');
+            if (seriesCtx) {
+                const series = @Html.Raw(JsonSerializer.Serialize(report?.Series ?? Array.Empty<ChartPointDto>()));
+                new Chart(seriesCtx, {
+                    type: 'line',
+                    data: {
+                        labels: series.map(x => x.Label ?? x.label),
+                        datasets: [{
+                            label: 'Consumption (kWh)',
+                            data: series.map(x => x.Value ?? x.value),
+                            borderColor: '#0d6efd',
+                            backgroundColor: 'rgba(13, 110, 253, 0.15)',
+                            fill: true,
+                            tension: 0.3
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false }
+                });
+            }
+
             const ctx = document.getElementById('enterpriseReportChart');
-            if (!ctx || typeof Chart === 'undefined') return;
-            const points = @Html.Raw(JsonSerializer.Serialize(Model?.AvgConsumptionPerZone ?? Array.Empty<MDMS.Frontend.Models.ChartPointDto>()));
-            new Chart(ctx, {
-                type: 'bar',
-                data: {
-                    labels: points.map(x => x.Label ?? x.label),
-                    datasets: [{
-                        label: 'Average Consumption (kWh)',
-                        data: points.map(x => x.Value ?? x.value),
-                        backgroundColor: 'rgba(13, 110, 253, 0.75)'
-                    }]
-                },
-                options: { responsive: true, maintainAspectRatio: false }
-            });
+            if (ctx) {
+                const points = @Html.Raw(JsonSerializer.Serialize(Model?.AvgConsumptionPerZone ?? Array.Empty<ChartPointDto>()));
+                new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: points.map(x => x.Label ?? x.label),
+                        datasets: [{
+                            label: 'Average Consumption (kWh)',
+                            data: points.map(x => x.Value ?? x.value),
+                            backgroundColor: 'rgba(13, 110, 253, 0.75)'
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false }
+                });
+            }
         })();
     </script>
 }

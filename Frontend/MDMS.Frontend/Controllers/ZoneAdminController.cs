@@ -42,6 +42,8 @@ namespace MDMS.Frontend.Controllers
             int? zoneId = null,
             string? search = null,
             string? status = null,
+            string? sortBy = null,
+            string? sortDir = null,
             int page = 1,
             int pageSize = 10,
             CancellationToken ct = default)
@@ -49,11 +51,13 @@ namespace MDMS.Frontend.Controllers
             ViewBag.ZoneId = zoneId;
             ViewBag.Search = search;
             ViewBag.Status = status;
+            ViewBag.SortBy = sortBy;
+            ViewBag.SortDir = sortDir;
 
             try
             {
-                var data = await _apiClient.GetMetersAsync("zone", zoneId, search, status, page, pageSize, ct);
-                var customers = await _apiClient.GetCustomersAsync(zoneId, null, 1, 100, ct);
+                var data = await _apiClient.GetMetersAsync("zone", zoneId, search, status, page, pageSize, sortBy, sortDir, ct);
+                var customers = await _apiClient.GetCustomersAsync(zoneId, null, 1, 100, ct: ct);
                 ViewBag.Customers = customers?.Items ?? Array.Empty<CustomerListItemDto>();
                 var claimZone = int.TryParse(User.FindFirst("ZoneId")?.Value, out var zId) ? zId : (int?)null;
                 ViewBag.CurrentZoneId = zoneId ?? claimZone ?? data?.Meters.Items.FirstOrDefault()?.ZoneId ?? 1;
@@ -67,6 +71,81 @@ namespace MDMS.Frontend.Controllers
                 ViewBag.CurrentZoneId = zoneId ?? 1;
                 return View(new PagedResultDto<MeterListItemDto>(Array.Empty<MeterListItemDto>(), 0, page, pageSize));
             }
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ExportMetersCsv(
+            int? zoneId = null,
+            string? search = null,
+            string? status = null,
+            CancellationToken ct = default)
+        {
+            var file = await _apiClient.ExportMetersCsvAsync(zoneId, search, status, ct);
+            if (file is null)
+            {
+                TempData["ErrorMessage"] = "No meter export data available.";
+                return RedirectToAction(nameof(Meters), new { zoneId, search, status });
+            }
+            return File(file.Content, file.ContentType, file.FileName);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> BulkDeactivateMeters(List<int> ids, string? search = null, string? status = null, CancellationToken ct = default)
+        {
+            if (ids is null || ids.Count == 0)
+            {
+                TempData["ErrorMessage"] = "Select at least one meter to deactivate.";
+                return RedirectToAction(nameof(Meters), new { search, status });
+            }
+
+            var result = await _apiClient.BulkDeactivateMetersAsync(ids, ct);
+            if (!result.Success || result.Data is null)
+            {
+                TempData["ErrorMessage"] = FormatWriteError(result, "Bulk deactivation failed.");
+                return RedirectToAction(nameof(Meters), new { search, status });
+            }
+
+            TempData["BulkOutcomeJson"] = System.Text.Json.JsonSerializer.Serialize(result.Data);
+            TempData["SuccessMessage"] = $"Bulk deactivate completed: {result.Data.SucceededCount} succeeded, {result.Data.FailedCount} failed.";
+            return RedirectToAction(nameof(Meters), new { search, status });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ImportMetersPreview(IFormFile csvFile, CancellationToken ct = default)
+        {
+            if (csvFile is null || csvFile.Length == 0)
+            {
+                TempData["ErrorMessage"] = "Please select a CSV file to preview.";
+                return RedirectToAction(nameof(Meters));
+            }
+
+            await using var stream = csvFile.OpenReadStream();
+            var result = await _apiClient.PreviewMetersCsvAsync(stream, csvFile.FileName, ct);
+            if (!result.Success || result.Data is null)
+            {
+                TempData["ErrorMessage"] = FormatWriteError(result, "Unable to preview meter CSV.");
+                return RedirectToAction(nameof(Meters));
+            }
+
+            TempData["CsvPreviewJson"] = System.Text.Json.JsonSerializer.Serialize(result.Data);
+            return RedirectToAction(nameof(Meters));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CommitMetersImport(int importJobId, CancellationToken ct = default)
+        {
+            var result = await _apiClient.CommitMetersCsvAsync(importJobId, ct);
+            if (!result.Success || result.Data is null)
+            {
+                TempData["ErrorMessage"] = FormatWriteError(result, "Unable to commit meter import.");
+                return RedirectToAction(nameof(Meters));
+            }
+
+            TempData["SuccessMessage"] = result.Data.Message;
+            return RedirectToAction(nameof(Meters));
         }
 
         [HttpPost]
@@ -165,16 +244,22 @@ namespace MDMS.Frontend.Controllers
         public async Task<IActionResult> Users(
             int? zoneId = null,
             string? search = null,
+            string? status = null,
+            string? sortBy = null,
+            string? sortDir = null,
             int page = 1,
             int pageSize = 10,
             CancellationToken ct = default)
         {
             ViewBag.ZoneId = zoneId;
             ViewBag.Search = search;
+            ViewBag.Status = status;
+            ViewBag.SortBy = sortBy;
+            ViewBag.SortDir = sortDir;
 
             try
             {
-                var customers = await _apiClient.GetCustomersAsync(zoneId, search, page, pageSize, ct)
+                var customers = await _apiClient.GetCustomersAsync(zoneId, search, page, pageSize, status, sortBy, sortDir, ct)
                     ?? new PagedResultDto<CustomerListItemDto>(Array.Empty<CustomerListItemDto>(), 0, page, pageSize);
                 return View(customers);
             }
@@ -184,6 +269,81 @@ namespace MDMS.Frontend.Controllers
                 ViewBag.ApiError = "Unable to load customers from the Backend API.";
                 return View(new PagedResultDto<CustomerListItemDto>(Array.Empty<CustomerListItemDto>(), 0, page, pageSize));
             }
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ExportCustomersCsv(
+            int? zoneId = null,
+            string? search = null,
+            string? status = null,
+            CancellationToken ct = default)
+        {
+            var file = await _apiClient.ExportCustomersCsvAsync(zoneId, search, status, ct);
+            if (file is null)
+            {
+                TempData["ErrorMessage"] = "No customer export data available.";
+                return RedirectToAction(nameof(Users), new { zoneId, search, status });
+            }
+            return File(file.Content, file.ContentType, file.FileName);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> BulkDeactivateCustomers(List<int> ids, string? search = null, string? status = null, CancellationToken ct = default)
+        {
+            if (ids is null || ids.Count == 0)
+            {
+                TempData["ErrorMessage"] = "Select at least one customer to deactivate.";
+                return RedirectToAction(nameof(Users), new { search, status });
+            }
+
+            var result = await _apiClient.BulkDeactivateCustomersAsync(ids, ct);
+            if (!result.Success || result.Data is null)
+            {
+                TempData["ErrorMessage"] = FormatWriteError(result, "Bulk deactivation failed.");
+                return RedirectToAction(nameof(Users), new { search, status });
+            }
+
+            TempData["BulkOutcomeJson"] = System.Text.Json.JsonSerializer.Serialize(result.Data);
+            TempData["SuccessMessage"] = $"Bulk deactivate completed: {result.Data.SucceededCount} succeeded, {result.Data.FailedCount} failed.";
+            return RedirectToAction(nameof(Users), new { search, status });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ImportCustomersPreview(IFormFile csvFile, CancellationToken ct = default)
+        {
+            if (csvFile is null || csvFile.Length == 0)
+            {
+                TempData["ErrorMessage"] = "Please select a CSV file to preview.";
+                return RedirectToAction(nameof(Users));
+            }
+
+            await using var stream = csvFile.OpenReadStream();
+            var result = await _apiClient.PreviewCustomersCsvAsync(stream, csvFile.FileName, ct);
+            if (!result.Success || result.Data is null)
+            {
+                TempData["ErrorMessage"] = FormatWriteError(result, "Unable to preview customer CSV.");
+                return RedirectToAction(nameof(Users));
+            }
+
+            TempData["CsvPreviewJson"] = System.Text.Json.JsonSerializer.Serialize(result.Data);
+            return RedirectToAction(nameof(Users));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CommitCustomersImport(int importJobId, CancellationToken ct = default)
+        {
+            var result = await _apiClient.CommitCustomersCsvAsync(importJobId, ct);
+            if (!result.Success || result.Data is null)
+            {
+                TempData["ErrorMessage"] = FormatWriteError(result, "Unable to commit customer import.");
+                return RedirectToAction(nameof(Users));
+            }
+
+            TempData["SuccessMessage"] = result.Data.Message;
+            return RedirectToAction(nameof(Users));
         }
 
         [HttpPost]
@@ -296,6 +456,7 @@ namespace MDMS.Frontend.Controllers
                 ViewBag.Meters = meters?.Meters.Items ?? Array.Empty<MeterListItemDto>();
 
                 var selectedMeterId = meterId ?? meters?.Meters.Items.FirstOrDefault()?.Id;
+                ViewBag.ConsumptionReport = await _apiClient.GetConsumptionReportAsync(null, selectedMeterId, range, startDate, endDate, ct);
                 if (!selectedMeterId.HasValue)
                 {
                     return View((MeterReadingsResponseDto?)null);
@@ -317,6 +478,9 @@ namespace MDMS.Frontend.Controllers
             int? zoneId = null,
             string? severity = null,
             string? status = null,
+            string? search = null,
+            string? sortBy = null,
+            string? sortDir = null,
             int page = 1,
             int pageSize = 20,
             CancellationToken ct = default)
@@ -324,10 +488,13 @@ namespace MDMS.Frontend.Controllers
             ViewBag.ZoneId = zoneId;
             ViewBag.Severity = severity;
             ViewBag.Status = status;
+            ViewBag.Search = search;
+            ViewBag.SortBy = sortBy;
+            ViewBag.SortDir = sortDir;
 
             try
             {
-                var alerts = await _apiClient.GetAlertsAsync("zone", zoneId, severity, status, page, pageSize, ct)
+                var alerts = await _apiClient.GetAlertsAsync("zone", zoneId, severity, status, page, pageSize, search, sortBy, sortDir, ct)
                     ?? new PagedResultDto<AlertDto>(Array.Empty<AlertDto>(), 0, page, pageSize);
                 return View(alerts);
             }

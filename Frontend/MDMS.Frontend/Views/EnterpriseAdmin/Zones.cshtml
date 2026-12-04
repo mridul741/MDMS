@@ -5,6 +5,11 @@
     ViewData["Title"] = "Zone Management";
     Layout = "~/Views/Shared/_Layout.cshtml";
     var adminUsers = ViewBag.AdminUsers as IReadOnlyList<EnterpriseUserItemDto> ?? Array.Empty<EnterpriseUserItemDto>();
+    var search = ViewBag.Search as string;
+    var status = ViewBag.Status as string;
+    var sortBy = ViewBag.SortBy as string ?? "name";
+    var sortDir = ViewBag.SortDir as string ?? "asc";
+    string NextDir(string col) => string.Equals(sortBy, col, StringComparison.OrdinalIgnoreCase) && sortDir == "asc" ? "desc" : "asc";
 }
 
 @if (ViewBag.ApiError != null)
@@ -21,6 +26,24 @@
 </div>
 
 <div class="card p-4">
+    <form method="get" class="row g-2 mb-3">
+        <input type="hidden" name="sortBy" value="@sortBy" />
+        <input type="hidden" name="sortDir" value="@sortDir" />
+        <div class="col-md-5">
+            <input type="text" name="search" value="@search" class="form-control form-control-sm" placeholder="Search zone name, code, or location..." />
+        </div>
+        <div class="col-md-3">
+            <select name="status" class="form-select form-select-sm">
+                <option value="" selected="@(string.IsNullOrEmpty(status))">All Statuses</option>
+                <option value="Active" selected="@(status == "Active")">Active</option>
+                <option value="Deactivated" selected="@(status == "Deactivated")">Deactivated</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-sm btn-primary w-100">Filter</button>
+        </div>
+    </form>
+
     @if (!Model.Any())
     {
         <div class="alert alert-info mb-0">No zones found.</div>
@@ -32,11 +55,11 @@
                 <thead>
                     <tr>
                         <th>Zone ID</th>
-                        <th>Zone Name</th>
-                        <th>Location</th>
+                        <th><a class="text-decoration-none text-dark" asp-action="Zones" asp-route-search="@search" asp-route-status="@status" asp-route-sortBy="name" asp-route-sortDir="@NextDir("name")">Zone Name</a></th>
+                        <th><a class="text-decoration-none text-dark" asp-action="Zones" asp-route-search="@search" asp-route-status="@status" asp-route-sortBy="location" asp-route-sortDir="@NextDir("location")">Location</a></th>
                         <th>Assigned Admin</th>
-                        <th>Total Meters</th>
-                        <th>Status</th>
+                        <th><a class="text-decoration-none text-dark" asp-action="Zones" asp-route-search="@search" asp-route-status="@status" asp-route-sortBy="totalMeters" asp-route-sortDir="@NextDir("totalMeters")">Total Meters</a></th>
+                        <th><a class="text-decoration-none text-dark" asp-action="Zones" asp-route-search="@search" asp-route-status="@status" asp-route-sortBy="status" asp-route-sortDir="@NextDir("status")">Status</a></th>
                         <th>Actions</th>
                     </tr>
                 </thead>

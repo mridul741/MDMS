@@ -34,12 +34,22 @@ namespace MDMS.Frontend.Controllers
             }
         }
 
-        public async Task<IActionResult> Zones(CancellationToken ct = default)
+        public async Task<IActionResult> Zones(
+            string? search = null,
+            string? status = null,
+            string? sortBy = null,
+            string? sortDir = null,
+            CancellationToken ct = default)
         {
+            ViewBag.Search = search;
+            ViewBag.Status = status;
+            ViewBag.SortBy = sortBy;
+            ViewBag.SortDir = sortDir;
+
             try
             {
-                var zones = await _apiClient.GetZonesAsync(ct) ?? Array.Empty<ZoneSummaryDto>();
-                var users = await _apiClient.GetUsersAsync(null, ct);
+                var zones = await _apiClient.GetZonesAsync(search, status, sortBy, sortDir, ct) ?? Array.Empty<ZoneSummaryDto>();
+                var users = await _apiClient.GetUsersAsync(ct: ct);
                 ViewBag.AdminUsers = users?.Admins ?? Array.Empty<EnterpriseUserItemDto>();
                 return View(zones);
             }
@@ -120,7 +130,7 @@ namespace MDMS.Frontend.Controllers
                 }
                 else
                 {
-                    var zones = await _apiClient.GetZonesAsync(ct);
+                    var zones = await _apiClient.GetZonesAsync(ct: ct);
                     var first = zones?.FirstOrDefault();
                     if (first is null)
                     {
@@ -149,6 +159,8 @@ namespace MDMS.Frontend.Controllers
             int? zoneId = null,
             string? search = null,
             string? status = null,
+            string? sortBy = null,
+            string? sortDir = null,
             int page = 1,
             int pageSize = 15,
             CancellationToken ct = default)
@@ -156,11 +168,13 @@ namespace MDMS.Frontend.Controllers
             ViewBag.ZoneId = zoneId;
             ViewBag.Search = search;
             ViewBag.Status = status;
+            ViewBag.SortBy = sortBy;
+            ViewBag.SortDir = sortDir;
 
             try
             {
-                ViewBag.Zones = await _apiClient.GetZonesAsync(ct) ?? Array.Empty<ZoneSummaryDto>();
-                var data = await _apiClient.GetMetersAsync(null, zoneId, search, status, page, pageSize, ct);
+                ViewBag.Zones = await _apiClient.GetZonesAsync(ct: ct) ?? Array.Empty<ZoneSummaryDto>();
+                var data = await _apiClient.GetMetersAsync(null, zoneId, search, status, page, pageSize, sortBy, sortDir, ct);
                 return View(data);
             }
             catch (Exception ex)
@@ -172,12 +186,63 @@ namespace MDMS.Frontend.Controllers
             }
         }
 
-        public async Task<IActionResult> Users(int? year = null, CancellationToken ct = default)
+        [HttpGet]
+        public async Task<IActionResult> ExportMetersCsv(
+            int? zoneId = null,
+            string? search = null,
+            string? status = null,
+            CancellationToken ct = default)
         {
+            var file = await _apiClient.ExportMetersCsvAsync(zoneId, search, status, ct);
+            if (file is null)
+            {
+                TempData["ErrorMessage"] = "No meter export data available.";
+                return RedirectToAction(nameof(Meters), new { zoneId, search, status });
+            }
+            return File(file.Content, file.ContentType, file.FileName);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> BulkDeactivateMeters(List<int> ids, int? zoneId = null, string? search = null, string? status = null, CancellationToken ct = default)
+        {
+            if (ids is null || ids.Count == 0)
+            {
+                TempData["ErrorMessage"] = "Select at least one meter to deactivate.";
+                return RedirectToAction(nameof(Meters), new { zoneId, search, status });
+            }
+
+            var result = await _apiClient.BulkDeactivateMetersAsync(ids, ct);
+            if (!result.Success || result.Data is null)
+            {
+                TempData["ErrorMessage"] = FormatWriteError(result, "Bulk deactivation failed.");
+                return RedirectToAction(nameof(Meters), new { zoneId, search, status });
+            }
+
+            TempData["BulkOutcomeJson"] = System.Text.Json.JsonSerializer.Serialize(result.Data);
+            TempData["SuccessMessage"] = $"Bulk deactivate completed: {result.Data.SucceededCount} succeeded, {result.Data.FailedCount} failed.";
+            return RedirectToAction(nameof(Meters), new { zoneId, search, status });
+        }
+
+        public async Task<IActionResult> Users(
+            int? year = null,
+            string? search = null,
+            string? role = null,
+            string? status = null,
+            string? sortBy = null,
+            string? sortDir = null,
+            CancellationToken ct = default)
+        {
+            ViewBag.Search = search;
+            ViewBag.RoleFilter = role;
+            ViewBag.Status = status;
+            ViewBag.SortBy = sortBy;
+            ViewBag.SortDir = sortDir;
+
             try
             {
-                var users = await _apiClient.GetUsersAsync(year, ct);
-                ViewBag.Zones = await _apiClient.GetZonesAsync(ct) ?? Array.Empty<ZoneSummaryDto>();
+                var users = await _apiClient.GetUsersAsync(year, search, role, status, sortBy, sortDir, ct);
+                ViewBag.Zones = await _apiClient.GetZonesAsync(ct: ct) ?? Array.Empty<ZoneSummaryDto>();
                 return View(users);
             }
             catch (Exception ex)
@@ -225,13 +290,24 @@ namespace MDMS.Frontend.Controllers
             return RedirectToAction(nameof(Users));
         }
 
-        public async Task<IActionResult> Reports(CancellationToken ct = default)
+        public async Task<IActionResult> Reports(
+            int? zoneId = null,
+            string range = "Month",
+            DateTime? startDate = null,
+            DateTime? endDate = null,
+            CancellationToken ct = default)
         {
+            ViewBag.ZoneId = zoneId;
+            ViewBag.Range = range;
+            ViewBag.StartDate = startDate?.ToString("yyyy-MM-dd");
+            ViewBag.EndDate = endDate?.ToString("yyyy-MM-dd");
+
             try
             {
                 var dashboard = await _apiClient.GetEnterpriseDashboardAsync(ct);
-                var zones = await _apiClient.GetZonesAsync(ct) ?? Array.Empty<ZoneSummaryDto>();
+                var zones = await _apiClient.GetZonesAsync(ct: ct) ?? Array.Empty<ZoneSummaryDto>();
                 ViewBag.Zones = zones;
+                ViewBag.ConsumptionReport = await _apiClient.GetConsumptionReportAsync(zoneId, null, range, startDate, endDate, ct);
                 return View(dashboard);
             }
             catch (Exception ex)
@@ -247,6 +323,9 @@ namespace MDMS.Frontend.Controllers
             int? zoneId = null,
             string? severity = null,
             string? status = null,
+            string? search = null,
+            string? sortBy = null,
+            string? sortDir = null,
             int page = 1,
             int pageSize = 20,
             CancellationToken ct = default)
@@ -254,11 +333,14 @@ namespace MDMS.Frontend.Controllers
             ViewBag.ZoneId = zoneId;
             ViewBag.Severity = severity;
             ViewBag.Status = status;
+            ViewBag.Search = search;
+            ViewBag.SortBy = sortBy;
+            ViewBag.SortDir = sortDir;
 
             try
             {
-                ViewBag.Zones = await _apiClient.GetZonesAsync(ct) ?? Array.Empty<ZoneSummaryDto>();
-                var alerts = await _apiClient.GetAlertsAsync(null, zoneId, severity, status, page, pageSize, ct)
+                ViewBag.Zones = await _apiClient.GetZonesAsync(ct: ct) ?? Array.Empty<ZoneSummaryDto>();
+                var alerts = await _apiClient.GetAlertsAsync(null, zoneId, severity, status, page, pageSize, search, sortBy, sortDir, ct)
                     ?? new PagedResultDto<AlertDto>(Array.Empty<AlertDto>(), 0, page, pageSize);
                 return View(alerts);
             }
@@ -276,6 +358,8 @@ namespace MDMS.Frontend.Controllers
             string? status = null,
             DateTime? fromDate = null,
             DateTime? toDate = null,
+            string? sortBy = null,
+            string? sortDir = null,
             int page = 1,
             int pageSize = 20,
             CancellationToken ct = default)
@@ -284,10 +368,12 @@ namespace MDMS.Frontend.Controllers
             ViewBag.Status = status;
             ViewBag.FromDate = fromDate?.ToString("yyyy-MM-dd");
             ViewBag.ToDate = toDate?.ToString("yyyy-MM-dd");
+            ViewBag.SortBy = sortBy;
+            ViewBag.SortDir = sortDir;
 
             try
             {
-                var logs = await _apiClient.GetAuditLogsAsync(user, status, fromDate, toDate, page, pageSize, ct)
+                var logs = await _apiClient.GetAuditLogsAsync(user, status, fromDate, toDate, page, pageSize, sortBy, sortDir, ct)
                     ?? new PagedResultDto<AuditLogDto>(Array.Empty<AuditLogDto>(), 0, page, pageSize);
                 return View(logs);
             }
@@ -297,6 +383,24 @@ namespace MDMS.Frontend.Controllers
                 ViewBag.ApiError = "Unable to load audit logs from the Backend API.";
                 return View(new PagedResultDto<AuditLogDto>(Array.Empty<AuditLogDto>(), 0, page, pageSize));
             }
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ExportAuditLogs(
+            string format = "pdf",
+            string? user = null,
+            string? status = null,
+            DateTime? fromDate = null,
+            DateTime? toDate = null,
+            CancellationToken ct = default)
+        {
+            var file = await _apiClient.ExportAuditLogsReportAsync(format, user, status, fromDate, toDate, ct);
+            if (file is null)
+            {
+                TempData["ErrorMessage"] = "Unable to export audit logs.";
+                return RedirectToAction(nameof(AuditLogs), new { user, status, fromDate, toDate });
+            }
+            return File(file.Content, file.ContentType, file.FileName);
         }
 
         [HttpGet]
