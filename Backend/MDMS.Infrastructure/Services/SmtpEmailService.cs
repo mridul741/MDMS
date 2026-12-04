@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Mail;
 using MDMS.Application.Interfaces;
@@ -7,6 +8,28 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace MDMS.Infrastructure.Services;
+
+public sealed record DevEmailMessage(
+    string ToEmail,
+    string Subject,
+    string Body,
+    string EmailType,
+    string? ActionPath,
+    DateTime SentAtUtc);
+
+public static class DevMailboxStore
+{
+    private static readonly ConcurrentQueue<DevEmailMessage> Messages = new();
+
+    public static void Add(DevEmailMessage message)
+    {
+        Messages.Enqueue(message);
+        while (Messages.Count > 20 && Messages.TryDequeue(out _)) { }
+    }
+
+    public static IReadOnlyList<DevEmailMessage> GetAll()
+        => Messages.Reverse().ToArray();
+}
 
 public sealed class SmtpEmailService : IEmailService
 {
@@ -30,9 +53,10 @@ public sealed class SmtpEmailService : IEmailService
         string resetToken,
         CancellationToken ct = default)
     {
+        var actionPath = $"/reset-password?token={Uri.EscapeDataString(resetToken)}&email={Uri.EscapeDataString(toEmail)}";
         var subject = "MDMS — Reset Your Password";
-        var body = $"Hello {recipientName},\n\nUse the single-use reset token below to reset your MDMS password:\n\n{resetToken}\n\nIf you did not request this, ignore this email.";
-        return SendAsync(toEmail, subject, body, "PasswordReset", ct);
+        var body = $"Hello {recipientName},\n\nUse the single-use reset link or token below to reset your MDMS password:\n\n{actionPath}\n\nToken: {resetToken}\n\nIf you did not request this, ignore this email.";
+        return SendAsync(toEmail, subject, body, "PasswordReset", actionPath, ct);
     }
 
     public Task SendAccountSetupEmailAsync(
@@ -41,9 +65,10 @@ public sealed class SmtpEmailService : IEmailService
         string setupToken,
         CancellationToken ct = default)
     {
+        var actionPath = $"/reset-password?token={Uri.EscapeDataString(setupToken)}&email={Uri.EscapeDataString(toEmail)}";
         var subject = "MDMS — Complete Your Account Setup";
-        var body = $"Hello {recipientName},\n\nYour MDMS account has been provisioned. Use this single-use setup token to set your password:\n\n{setupToken}";
-        return SendAsync(toEmail, subject, body, "AccountSetup", ct);
+        var body = $"Hello {recipientName},\n\nYour MDMS account has been provisioned. Use this single-use setup link or token to set your password:\n\n{actionPath}\n\nToken: {setupToken}";
+        return SendAsync(toEmail, subject, body, "AccountSetup", actionPath, ct);
     }
 
     private async Task SendAsync(
@@ -51,6 +76,7 @@ public sealed class SmtpEmailService : IEmailService
         string subject,
         string body,
         string emailType,
+        string? actionPath,
         CancellationToken ct)
     {
         var isConfigured = !string.IsNullOrWhiteSpace(_smtp.Host)
@@ -62,10 +88,12 @@ public sealed class SmtpEmailService : IEmailService
         {
             if (_environment.IsDevelopment())
             {
+                DevMailboxStore.Add(new DevEmailMessage(toEmail, subject, body, emailType, actionPath, DateTime.UtcNow));
                 _logger.LogInformation(
-                    "SMTP not configured in Development; simulated {EmailType} email to {Recipient}.",
+                    "SMTP not configured in Development; simulated {EmailType} email to {Recipient}. Action link: {ActionPath}",
                     emailType,
-                    toEmail);
+                    toEmail,
+                    actionPath);
                 return;
             }
 

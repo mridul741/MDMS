@@ -1,4 +1,4 @@
-﻿@using System.Text.Json
+@using System.Text.Json
 @model MDMS.Frontend.Models.MeterDetailDto?
 
 @{
@@ -13,7 +13,7 @@
 
 <div class="dashboard-header">
     <div>
-        <h2>Meter Details @(Model != null ? $"â€” {Model.MeterNumber}" : "")</h2>
+        <h2>Meter Details @if (Model != null) { <text>&mdash; @Model.MeterNumber</text> }</h2>
         <p>Device metadata, usage trend, and recent readings.</p>
     </div>
     <a asp-action="Meters" class="btn btn-sm btn-outline-primary">Back to Meters</a>

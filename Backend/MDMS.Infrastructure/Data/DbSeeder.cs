@@ -520,7 +520,7 @@ public static class DbSeeder
         };
 
         var zones = await db.Zones
-            .Where(z => z.Latitude == null || z.Longitude == null)
+            .Where(z => z.Latitude == null || z.Longitude == null || z.Latitude == 0 || z.Longitude == 0)
             .ToListAsync(cancellationToken);
 
         if (zones.Count == 0)
@@ -532,8 +532,8 @@ public static class DbSeeder
         {
             if (coords.TryGetValue(zone.Code, out var c))
             {
-                zone.Latitude ??= c.Lat;
-                zone.Longitude ??= c.Lng;
+                if (zone.Latitude is null or 0) zone.Latitude = c.Lat;
+                if (zone.Longitude is null or 0) zone.Longitude = c.Lng;
             }
         }
 

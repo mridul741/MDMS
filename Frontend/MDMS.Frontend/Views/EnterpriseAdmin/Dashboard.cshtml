@@ -125,6 +125,21 @@
                 </div>`;
             }
 
+            function resolveCoordinates(m, idx) {
+                let lat = Number(m.Latitude ?? m.latitude ?? 0);
+                let lng = Number(m.Longitude ?? m.longitude ?? 0);
+                if (!lat && !lng) {
+                    const text = `${m.Location ?? m.location ?? ''} ${m.Name ?? m.name ?? ''} ${m.Code ?? m.code ?? ''}`.toLowerCase();
+                    if (text.includes('delhi') || text.includes('zn-001')) return [28.6139, 77.2090];
+                    if (text.includes('bengaluru') || text.includes('bangalore') || text.includes('zn-002')) return [12.9716, 77.5946];
+                    if (text.includes('kolkata') || text.includes('zn-003')) return [22.5726, 88.3639];
+                    if (text.includes('pune') || text.includes('zn-004')) return [18.5204, 73.8567];
+                    if (text.includes('jaipur')) return [26.9124, 75.7873];
+                    return [20.5937 + idx * 1.5, 78.9629 + idx * 1.5];
+                }
+                return [lat, lng];
+            }
+
             function renderLeafletFallback() {
                 if (leafletInitialized) return;
                 leafletInitialized = true;
@@ -141,8 +156,7 @@
 
                 const bounds = [];
                 markers.forEach((m, idx) => {
-                    const lat = m.Latitude ?? m.latitude ?? (28.6139 - idx * 3.2);
-                    const lng = m.Longitude ?? m.longitude ?? (77.2090 + idx * 1.8);
+                    const [lat, lng] = resolveCoordinates(m, idx);
                     const alerts = m.CriticalAlertCount ?? m.criticalAlertCount ?? 0;
                     const color = alerts > 0 ? '#dc3545' : '#198754';
                     const marker = L.circleMarker([lat, lng], {
@@ -173,11 +187,12 @@
                             zoom: 5
                         });
                         const infoWindow = new google.maps.InfoWindow();
+                        const bounds = new google.maps.LatLngBounds();
                         markers.forEach((m, idx) => {
-                            const lat = m.Latitude ?? m.latitude ?? (28.6139 - idx * 3.2);
-                            const lng = m.Longitude ?? m.longitude ?? (77.2090 + idx * 1.8);
+                            const [lat, lng] = resolveCoordinates(m, idx);
+                            const pos = { lat, lng };
                             const gmMarker = new google.maps.Marker({
-                                position: { lat, lng },
+                                position: pos,
                                 map,
                                 title: m.Name ?? m.name ?? 'Zone'
                             });
@@ -185,7 +200,11 @@
                                 infoWindow.setContent(buildPopupHtml(m));
                                 infoWindow.open(map, gmMarker);
                             });
+                            bounds.extend(pos);
                         });
+                        if (markers.length > 0) {
+                            map.fitBounds(bounds);
+                        }
                     } catch {
                         renderLeafletFallback();
                     }

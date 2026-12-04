@@ -5,55 +5,207 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - MDMS</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <style>
-        .auth-wrapper {
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: radial-gradient(circle at 18% 15%, #113478 0%, #07142b 50%, #030916 100%);
+            color: #ffffff;
+            overflow-x: hidden;
+        }
+        .auth-stage {
+            position: relative;
             min-height: 100vh;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 2rem 1rem;
-            background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
+            padding: 2rem 1.5rem;
         }
-        .auth-card {
+        .auth-bg-art {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+        .auth-container {
+            position: relative;
+            z-index: 2;
             width: 100%;
-            max-width: 440px;
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 14px;
-            padding: 2rem;
-            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+            max-width: 1120px;
+            display: grid;
+            grid-template-columns: 1.08fr 0.92fr;
+            gap: 3rem;
+            align-items: center;
         }
-        .auth-brand {
+        .hero-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.9rem;
+            margin-bottom: 2.5rem;
+        }
+        .hero-bolt {
+            width: 48px;
+            height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            filter: drop-shadow(0 0 14px rgba(56, 189, 248, 0.7));
+        }
+        .hero-brand-title {
+            font-size: 2rem;
+            font-weight: 800;
+            letter-spacing: 0.02em;
+            line-height: 1.05;
+        }
+        .hero-brand-sub {
+            font-size: 0.95rem;
+            color: #cbd5e1;
+            line-height: 1.3;
+        }
+        .hero-heading {
+            font-size: clamp(2.1rem, 3.6vw, 3rem);
+            font-weight: 700;
+            line-height: 1.15;
+            margin-bottom: 1.75rem;
+            color: #f8fafc;
+        }
+        .hero-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: grid;
+            gap: 0.9rem;
+        }
+        .hero-list li {
             display: flex;
             align-items: center;
             gap: 0.75rem;
-            margin-bottom: 1.5rem;
+            font-size: 1.08rem;
+            color: #e2e8f0;
         }
-        .auth-brand-badge {
-            width: 40px;
-            height: 40px;
-            border-radius: 10px;
-            background: #0f172a;
-            color: #ffffff;
-            display: grid;
-            place-items: center;
+        .hero-check {
+            color: #38bdf8;
             font-weight: 700;
-            font-size: 1.1rem;
+            font-size: 1.15rem;
+        }
+        .auth-card {
+            background: #ffffff;
+            color: #0f172a;
+            border-radius: 22px;
+            padding: 2.5rem 2.25rem;
+            box-shadow: 0 24px 60px rgba(2, 6, 23, 0.55);
+            max-width: 430px;
+            width: 100%;
+            justify-self: center;
+        }
+        .auth-card .form-control {
+            height: 46px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+        }
+        .auth-card .form-control:focus {
+            background: #ffffff;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+        }
+        .auth-card .btn-dark {
+            height: 46px;
+            border: 0;
+            border-radius: 10px;
+            background: linear-gradient(90deg, #1d6ff2 0%, #5b4df6 100%);
+            color: #ffffff;
+            font-weight: 600;
+            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+        }
+        .auth-card .btn-dark:hover {
+            color: #ffffff;
+            box-shadow: 0 12px 24px rgba(37, 99, 235, 0.45);
+        }
+        @@media (max-width: 900px) {
+            .auth-container {
+                grid-template-columns: 1fr;
+                gap: 2rem;
+            }
+            .hero-panel {
+                text-align: center;
+            }
+            .hero-brand, .hero-list li {
+                justify-content: center;
+            }
         }
     </style>
 </head>
 <body>
-    <main class="auth-wrapper">
-        <div class="auth-card">
-            <div class="auth-brand">
-                <div class="auth-brand-badge">M</div>
-                <div>
-                    <div class="fw-bold fs-5 lh-sm">MDMS</div>
-                    <div class="text-muted small">Meter Data Management System</div>
+    <div class="auth-bg-art" aria-hidden="true">
+        <svg viewBox="0 0 1440 900" preserveAspectRatio="none" style="width:100%;height:100%;">
+            <defs>
+                <radialGradient id="authHorizonGlow" cx="25%" cy="95%" r="55%">
+                    <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.28" />
+                    <stop offset="45%" stop-color="#3b82f6" stop-opacity="0.18" />
+                    <stop offset="100%" stop-color="#030916" stop-opacity="0" />
+                </radialGradient>
+                <linearGradient id="authWaveStroke" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.95" />
+                    <stop offset="50%" stop-color="#2563eb" stop-opacity="0.7" />
+                    <stop offset="100%" stop-color="#1d4ed8" stop-opacity="0.2" />
+                </linearGradient>
+                <filter id="authBlueGlow" x="-20%" y="-20%" width="140%" height="140%">
+                    <feGaussianBlur stdDeviation="8" result="blur" />
+                    <feMerge>
+                        <feMergeNode in="blur" />
+                        <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                </filter>
+            </defs>
+            <rect width="1440" height="900" fill="url(#authHorizonGlow)" />
+            <path d="M0,840 Q220,790 420,830 T780,820 L780,900 L0,900 Z" fill="#040b1a" opacity="0.9" />
+            <g stroke="#081329" stroke-width="2.5" fill="none" opacity="0.85">
+                <path d="M360,840 L385,680 L410,840 M368,790 L402,790 M375,740 L395,740 M355,735 L415,735 M362,710 L408,710" />
+                <path d="M240,850 L256,745 L272,850 M246,805 L266,805 M238,775 L274,775" />
+                <path d="M150,860 L162,790 L174,860 M154,825 L170,825" />
+            </g>
+            <path d="M680,0 C590,260 760,540 605,900 L1440,900 L1440,0 Z" fill="#06122b" opacity="0.45" />
+            <path d="M680,0 C590,260 760,540 605,900" fill="none" stroke="url(#authWaveStroke)" stroke-width="3.5" filter="url(#authBlueGlow)" />
+        </svg>
+    </div>
+
+    <main class="auth-stage">
+        <div class="auth-container">
+            <section class="hero-panel">
+                <div class="hero-brand">
+                    <div class="hero-bolt">
+                        <svg width="42" height="42" viewBox="0 0 24 24" fill="none">
+                            <defs>
+                                <linearGradient id="authBoltGrad" x1="0" y1="0" x2="1" y2="1">
+                                    <stop offset="0%" stop-color="#38bdf8" />
+                                    <stop offset="100%" stop-color="#2563eb" />
+                                </linearGradient>
+                            </defs>
+                            <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="url(#authBoltGrad)" />
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="hero-brand-title">MDMS</div>
+                        <div class="hero-brand-sub">Smart Meter Data<br />Management System</div>
+                    </div>
                 </div>
-            </div>
-            @RenderBody()
+
+                <h2 class="hero-heading">Energy Data.<br />At Your Fingertips.</h2>
+
+                <ul class="hero-list">
+                    <li><span class="hero-check">✓</span> Real-Time Insights</li>
+                    <li><span class="hero-check">✓</span> Smart Management</li>
+                    <li><span class="hero-check">✓</span> A Sustainable Future</li>
+                </ul>
+            </section>
+
+            <section class="auth-card">
+                @RenderBody()
+            </section>
         </div>
     </main>
 
