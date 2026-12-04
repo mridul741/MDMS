@@ -181,23 +181,6 @@ namespace MDMS.Frontend.Controllers
             }
         }
 
-        public async Task<IActionResult> Profile(int? userId = null, CancellationToken ct = default)
-        {
-            try
-            {
-                var profile = await _apiClient.GetProfileAsync(userId, ct);
-                if (profile is null)
-                {
-                    ViewBag.ApiError = "User profile was not found.";
-                }
-                return View(profile);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Failed to load Profile from backend API.");
-                ViewBag.ApiError = "Unable to load profile from the Backend API.";
-                return View((UserProfileDto?)null);
-            }
-        }
+        public IActionResult Profile() => Redirect("/profile");
     }
 }

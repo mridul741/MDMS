@@ -22,6 +22,7 @@ public interface IAuthApiClient
     Task LogoutAsync(CancellationToken ct = default);
     Task<ApiAuthOutcome> ForgotPasswordAsync(string email, CancellationToken ct = default);
     Task<ApiAuthOutcome> ResetPasswordAsync(string email, string token, string newPassword, CancellationToken ct = default);
+    Task<ApiAuthOutcome> ChangePasswordAsync(string currentPassword, string newPassword, CancellationToken ct = default);
 }
 
 public sealed class AuthApiClient : IAuthApiClient
@@ -85,6 +86,18 @@ public sealed class AuthApiClient : IAuthApiClient
 
         var detail = await ExtractProblemDetailAsync(response, ct);
         return new ApiAuthOutcome(false, detail ?? "Unable to reset password.");
+    }
+
+    public async Task<ApiAuthOutcome> ChangePasswordAsync(string currentPassword, string newPassword, CancellationToken ct = default)
+    {
+        var response = await _httpClient.PostAsJsonAsync("api/auth/change-password", new { currentPassword, newPassword }, ct);
+        if (response.IsSuccessStatusCode)
+        {
+            return new ApiAuthOutcome(true, null);
+        }
+
+        var detail = await ExtractProblemDetailAsync(response, ct);
+        return new ApiAuthOutcome(false, detail ?? "Unable to change password.");
     }
 
     private static async Task<string?> ExtractProblemDetailAsync(HttpResponseMessage response, CancellationToken ct)

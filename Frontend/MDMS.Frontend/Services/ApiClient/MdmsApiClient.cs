@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
+using System.Text.Json;
 using MDMS.Frontend.Models;
 
 namespace MDMS.Frontend.Services.ApiClient;
@@ -160,6 +161,131 @@ public sealed class MdmsApiClient : IMdmsApiClient
 
     public Task<EnterpriseSettingDto?> GetEnterpriseSettingsAsync(CancellationToken ct = default)
         => GetOrDefaultAsync<EnterpriseSettingDto>("api/settings/enterprise", ct);
+
+    public Task<ApiWriteResult<ZoneSummaryDto>> CreateZoneAsync(CreateZoneModel model, CancellationToken ct = default)
+        => SendWriteAsync<ZoneSummaryDto>(HttpMethod.Post, "api/zones", model, ct);
+
+    public Task<ApiWriteResult<ZoneSummaryDto>> UpdateZoneAsync(int id, UpdateZoneModel model, CancellationToken ct = default)
+        => SendWriteAsync<ZoneSummaryDto>(HttpMethod.Put, $"api/zones/{id}", model, ct);
+
+    public Task<ApiWriteResult<StatusChangeResponseDto>> UpdateZoneStatusAsync(int id, string status, CancellationToken ct = default)
+        => SendWriteAsync<StatusChangeResponseDto>(HttpMethod.Patch, $"api/zones/{id}/status", new { status }, ct);
+
+    public Task<ApiWriteResult<EnterpriseUserItemDto>> UpdateUserAsync(int id, UpdateUserModel model, CancellationToken ct = default)
+        => SendWriteAsync<EnterpriseUserItemDto>(HttpMethod.Put, $"api/users/{id}", model, ct);
+
+    public Task<ApiWriteResult<StatusChangeResponseDto>> UpdateUserStatusAsync(int id, string status, CancellationToken ct = default)
+        => SendWriteAsync<StatusChangeResponseDto>(HttpMethod.Patch, $"api/users/{id}/status", new { status }, ct);
+
+    public Task<ApiWriteResult<MeterListItemDto>> CreateMeterAsync(CreateMeterModel model, CancellationToken ct = default)
+        => SendWriteAsync<MeterListItemDto>(HttpMethod.Post, "api/meters", model, ct);
+
+    public Task<ApiWriteResult<MeterListItemDto>> UpdateMeterAsync(int id, UpdateMeterModel model, CancellationToken ct = default)
+        => SendWriteAsync<MeterListItemDto>(HttpMethod.Put, $"api/meters/{id}", model, ct);
+
+    public Task<ApiWriteResult<StatusChangeResponseDto>> UpdateMeterStatusAsync(int id, string status, CancellationToken ct = default)
+        => SendWriteAsync<StatusChangeResponseDto>(HttpMethod.Patch, $"api/meters/{id}/status", new { status }, ct);
+
+    public Task<ApiWriteResult<CustomerListItemDto>> CreateCustomerAsync(CreateCustomerModel model, CancellationToken ct = default)
+        => SendWriteAsync<CustomerListItemDto>(HttpMethod.Post, "api/customers", model, ct);
+
+    public Task<ApiWriteResult<CustomerListItemDto>> UpdateCustomerAsync(int id, UpdateCustomerModel model, CancellationToken ct = default)
+        => SendWriteAsync<CustomerListItemDto>(HttpMethod.Put, $"api/customers/{id}", model, ct);
+
+    public Task<ApiWriteResult<StatusChangeResponseDto>> UpdateCustomerStatusAsync(int id, string status, CancellationToken ct = default)
+        => SendWriteAsync<StatusChangeResponseDto>(HttpMethod.Patch, $"api/customers/{id}/status", new { status }, ct);
+
+    public Task<ApiWriteResult<EnterpriseSettingDto>> UpdateEnterpriseSettingsAsync(UpdateEnterpriseSettingModel model, CancellationToken ct = default)
+        => SendWriteAsync<EnterpriseSettingDto>(HttpMethod.Put, "api/settings/enterprise", model, ct);
+
+    public Task<ApiWriteResult<ZoneSettingDto>> UpdateZoneSettingsAsync(UpdateZoneSettingModel model, CancellationToken ct = default)
+        => SendWriteAsync<ZoneSettingDto>(HttpMethod.Put, "api/settings/zone", model, ct);
+
+    public Task<ApiWriteResult<UserProfileDto>> UpdateProfileAsync(UpdateProfileModel model, CancellationToken ct = default)
+        => SendWriteAsync<UserProfileDto>(HttpMethod.Put, "api/settings/profile", model, ct);
+
+    private async Task<ApiWriteResult<T>> SendWriteAsync<T>(
+        HttpMethod method,
+        string relativeUrl,
+        object payload,
+        CancellationToken ct)
+    {
+        try
+        {
+            using var request = new HttpRequestMessage(method, relativeUrl)
+            {
+                Content = JsonContent.Create(payload)
+            };
+            using var response = await _httpClient.SendAsync(request, ct);
+            if (response.IsSuccessStatusCode)
+            {
+                var data = await response.Content.ReadFromJsonAsync<T>(cancellationToken: ct);
+                return new ApiWriteResult<T>(true, data);
+            }
+
+            var (message, errors) = await ParseProblemDetailsAsync(response, ct);
+            return new ApiWriteResult<T>(false, default, message, errors);
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogError(ex, "Backend API request failed for {Method} {Url}", method, relativeUrl);
+            return new ApiWriteResult<T>(false, default, "Unable to connect to MDMS.API. Ensure the Backend API is running.");
+        }
+    }
+
+    private static async Task<(string Message, IReadOnlyDictionary<string, string[]>? Errors)> ParseProblemDetailsAsync(
+        HttpResponseMessage response,
+        CancellationToken ct)
+    {
+        var fallback = $"Request failed with status {(int)response.StatusCode}.";
+        try
+        {
+            var raw = await response.Content.ReadAsStringAsync(ct);
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                return (fallback, null);
+            }
+
+            using var doc = JsonDocument.Parse(raw);
+            var root = doc.RootElement;
+
+            string? detail = root.TryGetProperty("detail", out var detailProp) ? detailProp.GetString() : null;
+            string? title = root.TryGetProperty("title", out var titleProp) ? titleProp.GetString() : null;
+            string? message = !string.IsNullOrWhiteSpace(detail) ? detail : title;
+
+            Dictionary<string, string[]>? errors = null;
+            if (root.TryGetProperty("errors", out var errorsProp) && errorsProp.ValueKind == JsonValueKind.Object)
+            {
+                errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
+                foreach (var prop in errorsProp.EnumerateObject())
+                {
+                    if (prop.Value.ValueKind == JsonValueKind.Array)
+                    {
+                        var msgs = prop.Value.EnumerateArray()
+                            .Select(x => x.GetString())
+                            .Where(x => !string.IsNullOrWhiteSpace(x))
+                            .Cast<string>()
+                            .ToArray();
+                        if (msgs.Length > 0)
+                        {
+                            errors[prop.Name] = msgs;
+                        }
+                    }
+                }
+            }
+
+            if (string.IsNullOrWhiteSpace(message) && errors is { Count: > 0 })
+            {
+                message = string.Join(" ", errors.Values.SelectMany(v => v));
+            }
+
+            return (message ?? fallback, errors);
+        }
+        catch
+        {
+            return (fallback, null);
+        }
+    }
 
     private async Task<T?> GetOrDefaultAsync<T>(string relativeUrl, CancellationToken ct)
     {

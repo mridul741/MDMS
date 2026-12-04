@@ -1,4 +1,4 @@
-﻿@model MDMS.Frontend.Models.EnterpriseSettingDto?
+@model MDMS.Frontend.Models.EnterpriseSettingDto?
 
 @{
     ViewData["Title"] = "Enterprise Settings";
@@ -11,51 +11,62 @@
 }
 
 <div class="page-header mb-4">
-    <h2>Enterprise Settings & Configuration</h2>
-    <p class="text-muted">Global retention, localisation, and notification policies (read-only in Phase 1).</p>
+    <h2>Enterprise Settings &amp; Configuration</h2>
+    <p class="text-muted">Manage global retention, localisation, and notification policies.</p>
 </div>
 
 @if (Model != null)
 {
     <div class="card p-4">
-        <div class="row">
-            <div class="col-md-4 mb-3">
-                <label class="form-label">Data Retention (Days)</label>
-                <input type="text" class="form-control" value="@Model.DataRetentionDays" readonly />
-            </div>
-            <div class="col-md-4 mb-3">
-                <label class="form-label">Auto-Logout Policy (Minutes)</label>
-                <input type="text" class="form-control" value="@Model.AutoLogoutMinutes" readonly />
-            </div>
-            <div class="col-md-4 mb-3">
-                <label class="form-label">Audit Log Retention (Days)</label>
-                <input type="text" class="form-control" value="@Model.AuditLogRetentionDays" readonly />
-            </div>
-            <div class="col-md-4 mb-3">
-                <label class="form-label">Time Zone</label>
-                <input type="text" class="form-control" value="@Model.TimeZone" readonly />
-            </div>
-            <div class="col-md-4 mb-3">
-                <label class="form-label">Default Language</label>
-                <input type="text" class="form-control" value="@Model.DefaultLanguage" readonly />
-            </div>
-            <div class="col-md-4 mb-3">
-                <label class="form-label">Currency</label>
-                <input type="text" class="form-control" value="@Model.Currency" readonly />
-            </div>
-        </div>
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger small py-2" role="alert"></div>
 
-        <div class="form-check mb-2">
-            <input class="form-check-input" type="checkbox" checked="@Model.DefaultEmailNotifications" disabled />
-            <label class="form-check-label">Default Email Notifications Enabled</label>
-        </div>
-        <div class="form-check mb-3">
-            <input class="form-check-input" type="checkbox" checked="@Model.DefaultSmsNotifications" disabled />
-            <label class="form-check-label">Default SMS Notifications Enabled</label>
-        </div>
+        <form asp-action="Settings" method="post" novalidate>
+            @Html.AntiForgeryToken()
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label" for="DataRetentionDays">Data Retention (Days) <span class="text-danger">*</span></label>
+                    <input type="number" id="DataRetentionDays" name="DataRetentionDays" class="form-control" value="@Model.DataRetentionDays" min="30" max="3650" required />
+                    @Html.ValidationMessage("DataRetentionDays", null, new { @class = "text-danger small" })
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label" for="AutoLogoutMinutes">Auto-Logout Policy (Minutes) <span class="text-danger">*</span></label>
+                    <input type="number" id="AutoLogoutMinutes" name="AutoLogoutMinutes" class="form-control" value="@Model.AutoLogoutMinutes" min="5" max="1440" required />
+                    @Html.ValidationMessage("AutoLogoutMinutes", null, new { @class = "text-danger small" })
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label" for="AuditLogRetentionDays">Audit Log Retention (Days) <span class="text-danger">*</span></label>
+                    <input type="number" id="AuditLogRetentionDays" name="AuditLogRetentionDays" class="form-control" value="@Model.AuditLogRetentionDays" min="30" max="3650" required />
+                    @Html.ValidationMessage("AuditLogRetentionDays", null, new { @class = "text-danger small" })
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label" for="TimeZone">Time Zone <span class="text-danger">*</span></label>
+                    <input type="text" id="TimeZone" name="TimeZone" class="form-control" value="@Model.TimeZone" maxlength="80" required />
+                    @Html.ValidationMessage("TimeZone", null, new { @class = "text-danger small" })
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label" for="DefaultLanguage">Default Language <span class="text-danger">*</span></label>
+                    <input type="text" id="DefaultLanguage" name="DefaultLanguage" class="form-control" value="@Model.DefaultLanguage" maxlength="20" required />
+                    @Html.ValidationMessage("DefaultLanguage", null, new { @class = "text-danger small" })
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label" for="Currency">Currency <span class="text-danger">*</span></label>
+                    <input type="text" id="Currency" name="Currency" class="form-control" value="@Model.Currency" maxlength="10" required />
+                    @Html.ValidationMessage("Currency", null, new { @class = "text-danger small" })
+                </div>
+            </div>
 
-        <div>
-            <button type="button" class="btn btn-primary" disabled>Save Settings (Phase 2)</button>
-        </div>
+            <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" id="DefaultEmailNotifications" name="DefaultEmailNotifications" value="true" checked="@Model.DefaultEmailNotifications" />
+                <label class="form-check-label" for="DefaultEmailNotifications">Default Email Notifications Enabled</label>
+            </div>
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" id="DefaultSmsNotifications" name="DefaultSmsNotifications" value="true" checked="@Model.DefaultSmsNotifications" />
+                <label class="form-check-label" for="DefaultSmsNotifications">Default SMS Notifications Enabled</label>
+            </div>
+
+            <div>
+                <button type="submit" class="btn btn-primary">Save Settings</button>
+            </div>
+        </form>
     </div>
 }

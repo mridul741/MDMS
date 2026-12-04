@@ -1,9 +1,10 @@
-﻿@using System.Text.Json
+@using MDMS.Frontend.Models
 @model MDMS.Frontend.Models.EnterpriseUsersResponseDto?
 
 @{
     ViewData["Title"] = "User & Role Management";
     Layout = "~/Views/Shared/_Layout.cshtml";
+    var zones = ViewBag.Zones as IReadOnlyList<ZoneSummaryDto> ?? Array.Empty<ZoneSummaryDto>();
 }
 
 @if (ViewBag.ApiError != null)
@@ -12,8 +13,8 @@
 }
 
 <div class="page-header mb-4">
-    <h2>User & Role Management</h2>
-    <p class="text-muted">View system administrators and consumers across all zones.</p>
+    <h2>User &amp; Role Management</h2>
+    <p class="text-muted">Manage system administrators and consumers across all zones.</p>
 </div>
 
 @if (Model != null)
@@ -34,17 +35,34 @@
             <div class="tab-pane fade show active" id="tab-admins">
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">
-                        <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Zone</th><th>Status</th></tr></thead>
+                        <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Zone</th><th>Status</th><th>Actions</th></tr></thead>
                         <tbody>
                             @foreach (var u in Model.Admins)
                             {
+                                var isActive = string.Equals(u.Status, "Active", StringComparison.OrdinalIgnoreCase);
+                                var nextStatus = isActive ? "Deactivated" : "Active";
+                                var actionLabel = isActive ? "Deactivate" : "Activate";
                                 <tr>
                                     <td>USR-@u.Id.ToString("D3")</td>
                                     <td><strong>@u.Name</strong></td>
                                     <td>@u.Email</td>
                                     <td>@u.Role</td>
                                     <td>@u.ZoneName</td>
-                                    <td><span class="badge @(u.Status == "Active" ? "bg-success" : "bg-secondary")">@u.Status</span></td>
+                                    <td><span class="badge @(isActive ? "bg-success" : "bg-secondary")">@u.Status</span></td>
+                                    <td class="d-flex gap-1">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary"
+                                                data-bs-toggle="modal" data-bs-target="#editUserModal"
+                                                data-user-id="@u.Id" data-user-name="@u.Name"
+                                                data-user-role="@u.Role" data-user-zone="@(u.ZoneId?.ToString() ?? "")">
+                                            Edit
+                                        </button>
+                                        <button type="button" class="btn btn-sm @(isActive ? "btn-outline-danger" : "btn-outline-success")"
+                                                data-bs-toggle="modal" data-bs-target="#userStatusModal"
+                                                data-user-id="@u.Id" data-user-name="@u.Name"
+                                                data-next-status="@nextStatus" data-action-label="@actionLabel">
+                                            @actionLabel
+                                        </button>
+                                    </td>
                                 </tr>
                             }
                         </tbody>
@@ -55,17 +73,34 @@
             <div class="tab-pane fade" id="tab-consumers">
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">
-                        <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Zone</th><th>Status</th></tr></thead>
+                        <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Zone</th><th>Status</th><th>Actions</th></tr></thead>
                         <tbody>
                             @foreach (var u in Model.Consumers)
                             {
+                                var isActive = string.Equals(u.Status, "Active", StringComparison.OrdinalIgnoreCase);
+                                var nextStatus = isActive ? "Deactivated" : "Active";
+                                var actionLabel = isActive ? "Deactivate" : "Activate";
                                 <tr>
                                     <td>USR-@u.Id.ToString("D3")</td>
                                     <td><strong>@u.Name</strong></td>
                                     <td>@u.Email</td>
                                     <td>@u.Role</td>
                                     <td>@u.ZoneName</td>
-                                    <td><span class="badge @(u.Status == "Active" ? "bg-success" : "bg-secondary")">@u.Status</span></td>
+                                    <td><span class="badge @(isActive ? "bg-success" : "bg-secondary")">@u.Status</span></td>
+                                    <td class="d-flex gap-1">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary"
+                                                data-bs-toggle="modal" data-bs-target="#editUserModal"
+                                                data-user-id="@u.Id" data-user-name="@u.Name"
+                                                data-user-role="@u.Role" data-user-zone="@(u.ZoneId?.ToString() ?? "")">
+                                            Edit
+                                        </button>
+                                        <button type="button" class="btn btn-sm @(isActive ? "btn-outline-danger" : "btn-outline-success")"
+                                                data-bs-toggle="modal" data-bs-target="#userStatusModal"
+                                                data-user-id="@u.Id" data-user-name="@u.Name"
+                                                data-next-status="@nextStatus" data-action-label="@actionLabel">
+                                            @actionLabel
+                                        </button>
+                                    </td>
                                 </tr>
                             }
                         </tbody>
@@ -76,23 +111,126 @@
     </div>
 }
 
+<!-- Edit User Modal -->
+<div class="modal fade" id="editUserModal" tabindex="-1" aria-labelledby="editUserModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-action="UpdateUser" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Id" id="editUserId" />
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editUserModalLabel">Edit User</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Full Name <span class="text-danger">*</span></label>
+                        <input type="text" name="Name" id="editUserName" class="form-control" required maxlength="150" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Phone Number <span class="text-danger">*</span></label>
+                        <input type="tel" name="Phone" id="editUserPhone" class="form-control" required maxlength="30" placeholder="+91-9800000000" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Role <span class="text-danger">*</span></label>
+                        <select name="Role" id="editUserRole" class="form-select" required>
+                            <option value="EnterpriseAdmin">EnterpriseAdmin</option>
+                            <option value="ZoneAdmin">ZoneAdmin</option>
+                            <option value="Customer">Customer</option>
+                        </select>
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label">Assigned Zone</label>
+                        <select name="ZoneId" id="editUserZone" class="form-select">
+                            <option value="">-- Global / None --</option>
+                            @foreach (var z in zones)
+                            {
+                                <option value="@z.Id">@z.Name (@z.Code)</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save User</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- User Status Confirmation Modal -->
+<div class="modal fade" id="userStatusModal" tabindex="-1" aria-labelledby="userStatusModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-action="UpdateUserStatus" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="statusUserId" />
+                <input type="hidden" name="status" id="statusUserNext" />
+                <div class="modal-header">
+                    <h5 class="modal-title" id="userStatusModalLabel">Confirm User Status Change</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-0" id="userStatusConfirmText"></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger" id="userStatusSubmitBtn">Confirm</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     <script>
         (() => {
             const ctx = document.getElementById('enterpriseUsersDonut');
-            if (!ctx || typeof Chart === 'undefined') return;
-            new Chart(ctx, {
-                type: 'doughnut',
-                data: {
-                    labels: ['Active', 'Deactivated'],
-                    datasets: [{
-                        data: [@(Model?.ActiveCount ?? 0), @(Model?.DeactivatedCount ?? 0)],
-                        backgroundColor: ['#198754', '#6c757d']
-                    }]
-                },
-                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } }
-            });
+            if (ctx && typeof Chart !== 'undefined') {
+                new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Active', 'Deactivated'],
+                        datasets: [{
+                            data: [@(Model?.ActiveCount ?? 0), @(Model?.DeactivatedCount ?? 0)],
+                            backgroundColor: ['#198754', '#6c757d']
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } }
+                });
+            }
+
+            const editModal = document.getElementById('editUserModal');
+            if (editModal) {
+                editModal.addEventListener('show.bs.modal', evt => {
+                    const btn = evt.relatedTarget;
+                    document.getElementById('editUserId').value = btn.dataset.userId || '';
+                    document.getElementById('editUserName').value = btn.dataset.userName || '';
+                    document.getElementById('editUserPhone').value = btn.dataset.userPhone || '+91-9800000000';
+                    document.getElementById('editUserRole').value = btn.dataset.userRole || 'Customer';
+                    document.getElementById('editUserZone').value = btn.dataset.userZone || '';
+                });
+            }
+
+            const statusModal = document.getElementById('userStatusModal');
+            if (statusModal) {
+                statusModal.addEventListener('show.bs.modal', evt => {
+                    const btn = evt.relatedTarget;
+                    const name = btn.dataset.userName || 'this user';
+                    const action = btn.dataset.actionLabel || 'Update';
+                    const nextStatus = btn.dataset.nextStatus || 'Deactivated';
+
+                    document.getElementById('statusUserId').value = btn.dataset.userId || '';
+                    document.getElementById('statusUserNext').value = nextStatus;
+                    document.getElementById('userStatusConfirmText').textContent =
+                        `Are you sure you want to ${action.toLowerCase()} ${name}?`;
+                    const submitBtn = document.getElementById('userStatusSubmitBtn');
+                    submitBtn.textContent = action;
+                    submitBtn.className = nextStatus === 'Active' ? 'btn btn-success' : 'btn btn-danger';
+                });
+            }
         })();
     </script>
 }

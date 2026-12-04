@@ -1,4 +1,4 @@
-﻿@model MDMS.Frontend.Models.PagedResultDto<MDMS.Frontend.Models.CustomerListItemDto>
+@model MDMS.Frontend.Models.PagedResultDto<MDMS.Frontend.Models.CustomerListItemDto>
 
 @{
     Layout = "~/Views/Shared/_Layout.cshtml";
@@ -16,7 +16,7 @@
         <h2>User Management (@Model.TotalCount)</h2>
         <p>Customers registered in this zone.</p>
     </div>
-    <button type="button" class="btn btn-primary btn-sm" disabled>Add Customer (Phase 2)</button>
+    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addCustomerModal">+ Add Customer</button>
 </div>
 
 <div class="dashboard-section">
@@ -45,21 +45,39 @@
                         <th>Phone</th>
                         <th>Meters</th>
                         <th>Status</th>
-                        <th>Action</th>
+                        <th>Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach (var c in Model.Items)
                     {
+                        var isActive = string.Equals(c.Status, "Active", StringComparison.OrdinalIgnoreCase);
+                        var nextStatus = isActive ? "Deactivated" : "Active";
+                        var actionLabel = isActive ? "Deactivate" : "Activate";
                         <tr>
                             <td>CUST-@c.Id.ToString("D3")</td>
                             <td><strong>@c.Name</strong></td>
                             <td>@c.Email</td>
                             <td>@c.Phone</td>
                             <td>@c.MeterCount</td>
-                            <td><span class="badge @(c.Status == "Active" ? "bg-success" : "bg-secondary")">@c.Status</span></td>
-                            <td>
+                            <td><span class="badge @(isActive ? "bg-success" : "bg-secondary")">@c.Status</span></td>
+                            <td class="d-flex gap-1 flex-wrap">
                                 <a asp-action="CustomerDetails" asp-route-id="@c.Id" class="btn btn-sm btn-outline-primary">View</a>
+                                <button type="button" class="btn btn-sm btn-outline-secondary"
+                                        data-bs-toggle="modal" data-bs-target="#editCustomerModal"
+                                        data-customer-id="@c.Id"
+                                        data-customer-name="@c.Name"
+                                        data-customer-phone="@c.Phone">
+                                    Edit
+                                </button>
+                                <button type="button" class="btn btn-sm @(isActive ? "btn-outline-danger" : "btn-outline-success")"
+                                        data-bs-toggle="modal" data-bs-target="#customerStatusModal"
+                                        data-customer-id="@c.Id"
+                                        data-customer-name="@c.Name"
+                                        data-next-status="@nextStatus"
+                                        data-action-label="@actionLabel">
+                                    @actionLabel
+                                </button>
                             </td>
                         </tr>
                     }
@@ -82,3 +100,124 @@
         }
     }
 </div>
+
+<!-- Add Customer Modal -->
+<div class="modal fade" id="addCustomerModal" tabindex="-1" aria-labelledby="addCustomerModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-action="CreateCustomer" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addCustomerModalLabel">Add Customer</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Full Name <span class="text-danger">*</span></label>
+                        <input type="text" name="Name" class="form-control" required maxlength="150" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Email Address <span class="text-danger">*</span></label>
+                        <input type="email" name="Email" class="form-control" required maxlength="200" placeholder="customer@mdms.local" />
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label">Phone Number <span class="text-danger">*</span></label>
+                        <input type="tel" name="Phone" class="form-control" required maxlength="30" placeholder="+91-9800000000" />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create Customer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Customer Modal -->
+<div class="modal fade" id="editCustomerModal" tabindex="-1" aria-labelledby="editCustomerModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-action="UpdateCustomer" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Id" id="editCustomerId" />
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editCustomerModalLabel">Edit Customer</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Full Name <span class="text-danger">*</span></label>
+                        <input type="text" name="Name" id="editCustomerName" class="form-control" required maxlength="150" />
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label">Phone Number <span class="text-danger">*</span></label>
+                        <input type="tel" name="Phone" id="editCustomerPhone" class="form-control" required maxlength="30" />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Customer Status Confirmation Modal -->
+<div class="modal fade" id="customerStatusModal" tabindex="-1" aria-labelledby="customerStatusModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-action="UpdateCustomerStatus" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="statusCustomerId" />
+                <input type="hidden" name="status" id="statusCustomerNext" />
+                <div class="modal-header">
+                    <h5 class="modal-title" id="customerStatusModalLabel">Confirm Customer Status Change</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-0" id="customerStatusConfirmText"></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger" id="customerStatusSubmitBtn">Confirm</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const editModal = document.getElementById('editCustomerModal');
+            if (editModal) {
+                editModal.addEventListener('show.bs.modal', evt => {
+                    const btn = evt.relatedTarget;
+                    document.getElementById('editCustomerId').value = btn.dataset.customerId || '';
+                    document.getElementById('editCustomerName').value = btn.dataset.customerName || '';
+                    document.getElementById('editCustomerPhone').value = btn.dataset.customerPhone || '';
+                });
+            }
+
+            const statusModal = document.getElementById('customerStatusModal');
+            if (statusModal) {
+                statusModal.addEventListener('show.bs.modal', evt => {
+                    const btn = evt.relatedTarget;
+                    const name = btn.dataset.customerName || 'this customer';
+                    const action = btn.dataset.actionLabel || 'Update';
+                    const nextStatus = btn.dataset.nextStatus || 'Deactivated';
+
+                    document.getElementById('statusCustomerId').value = btn.dataset.customerId || '';
+                    document.getElementById('statusCustomerNext').value = nextStatus;
+                    document.getElementById('customerStatusConfirmText').textContent =
+                        `Are you sure you want to ${action.toLowerCase()} ${name}?`;
+                    const submitBtn = document.getElementById('customerStatusSubmitBtn');
+                    submitBtn.textContent = action;
+                    submitBtn.className = nextStatus === 'Active' ? 'btn btn-success' : 'btn btn-danger';
+                });
+            }
+        })();
+    </script>
+}
