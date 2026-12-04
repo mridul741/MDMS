@@ -71,8 +71,6 @@ public sealed class MdmsApiClient : IMdmsApiClient
         return feed?.Items ?? Array.Empty<NotificationDto>();
     }
 
-    private sealed record NotificationsFeedDto(int UnreadCount, IReadOnlyList<NotificationDto> Items);
-
     public Task<UserProfileDto?> GetProfileAsync(int? userId = null, CancellationToken ct = default)
         => GetOrDefaultAsync<UserProfileDto>(BuildUrl("api/settings/profile", ("userId", userId?.ToString())), ct);
 
@@ -288,6 +286,24 @@ public sealed class MdmsApiClient : IMdmsApiClient
 
     public Task<ConsumptionReportDto?> GetConsumptionReportAsync(int? zoneId = null, int? meterId = null, string range = "Month", DateTime? startDate = null, DateTime? endDate = null, CancellationToken ct = default)
         => GetOrDefaultAsync<ConsumptionReportDto>(BuildUrl("api/reports/consumption", ("zoneId", zoneId?.ToString()), ("meterId", meterId?.ToString()), ("range", range), ("startDate", startDate?.ToString("yyyy-MM-dd")), ("endDate", endDate?.ToString("yyyy-MM-dd"))), ct);
+
+    public Task<IReadOnlyList<ZoneMapMarkerDto>?> GetZoneMapAsync(CancellationToken ct = default)
+        => GetOrDefaultAsync<IReadOnlyList<ZoneMapMarkerDto>>("api/zones/map", ct);
+
+    public Task<NotificationsFeedDto?> GetNotificationFeedAsync(bool unreadOnly = false, CancellationToken ct = default)
+        => GetOrDefaultAsync<NotificationsFeedDto>(BuildUrl("api/notifications", ("unreadOnly", unreadOnly ? "true" : "false")), ct);
+
+    public async Task<ApiWriteResult> MarkNotificationReadAsync(int id, CancellationToken ct = default)
+    {
+        var outcome = await SendWriteAsync<object>(HttpMethod.Patch, $"api/notifications/{id}/read", new { }, ct);
+        return new ApiWriteResult(outcome.Success, outcome.ErrorMessage, outcome.ValidationErrors);
+    }
+
+    public async Task<ApiWriteResult> MarkAllNotificationsReadAsync(CancellationToken ct = default)
+    {
+        var outcome = await SendWriteAsync<object>(HttpMethod.Post, "api/notifications/read-all", new { }, ct);
+        return new ApiWriteResult(outcome.Success, outcome.ErrorMessage, outcome.ValidationErrors);
+    }
 
     private async Task<ApiWriteResult<CsvImportPreviewDto>> UploadCsvPreviewAsync(
         string relativeUrl,

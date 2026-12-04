@@ -63,4 +63,10 @@ public interface IMdmsApiClient
     Task<DownloadedFileDto?> ExportCustomersCsvAsync(int? zoneId = null, string? search = null, string? status = null, CancellationToken ct = default);
     Task<DownloadedFileDto?> ExportAuditLogsReportAsync(string format = "pdf", string? user = null, string? status = null, DateTime? fromDate = null, DateTime? toDate = null, CancellationToken ct = default);
     Task<ConsumptionReportDto?> GetConsumptionReportAsync(int? zoneId = null, int? meterId = null, string range = "Month", DateTime? startDate = null, DateTime? endDate = null, CancellationToken ct = default);
+
+    // P4 Enterprise Map & Persisted Notifications
+    Task<IReadOnlyList<ZoneMapMarkerDto>?> GetZoneMapAsync(CancellationToken ct = default);
+    Task<NotificationsFeedDto?> GetNotificationFeedAsync(bool unreadOnly = false, CancellationToken ct = default);
+    Task<ApiWriteResult> MarkNotificationReadAsync(int id, CancellationToken ct = default);
+    Task<ApiWriteResult> MarkAllNotificationsReadAsync(CancellationToken ct = default);
 }
