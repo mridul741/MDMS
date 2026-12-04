@@ -102,9 +102,23 @@ public sealed class AuthController : Controller
             return View(model);
         }
 
-        await _authApiClient.ForgotPasswordAsync(model.Email, ct);
-        TempData["ResetEmail"] = model.Email;
-        return RedirectToAction(nameof(CheckEmail));
+        try
+        {
+            var outcome = await _authApiClient.ForgotPasswordAsync(model.Email, ct);
+            if (!outcome.Success)
+            {
+                ModelState.AddModelError(string.Empty, outcome.ErrorMessage ?? "Unable to process password reset request.");
+                return View(model);
+            }
+
+            TempData["ResetEmail"] = model.Email;
+            return RedirectToAction(nameof(CheckEmail));
+        }
+        catch (HttpRequestException)
+        {
+            ModelState.AddModelError(string.Empty, "Unable to reach MDMS.API. Ensure the Backend API is running.");
+            return View(model);
+        }
     }
 
     [HttpGet("/check-email")]
@@ -115,11 +129,16 @@ public sealed class AuthController : Controller
     }
 
     [HttpGet("/reset-password/{token?}")]
-    public IActionResult ResetPassword(string? token)
+    public IActionResult ResetPassword(string? token, [FromQuery] string? email = null)
     {
+        var resolvedToken = !string.IsNullOrWhiteSpace(token)
+            ? token
+            : Request.Query["token"].FirstOrDefault() ?? string.Empty;
+
         return View(new ResetPasswordViewModel
         {
-            Token = string.IsNullOrWhiteSpace(token) ? "demo-token" : token
+            Email = email ?? string.Empty,
+            Token = resolvedToken
         });
     }
 
@@ -127,20 +146,37 @@ public sealed class AuthController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ResetPassword(string? token, ResetPasswordViewModel model, CancellationToken ct)
     {
-        model.Token = string.IsNullOrWhiteSpace(token) ? "demo-token" : token;
+        if (string.IsNullOrWhiteSpace(model.Token) && !string.IsNullOrWhiteSpace(token))
+        {
+            model.Token = token;
+        }
+
+        if (string.IsNullOrWhiteSpace(model.Token))
+        {
+            ModelState.AddModelError(string.Empty, "Password reset token is missing or invalid.");
+        }
+
         if (!ModelState.IsValid)
         {
             return View(model);
         }
 
-        var outcome = await _authApiClient.ResetPasswordAsync(model.Email, model.Token, model.NewPassword, ct);
-        if (!outcome.Success)
+        try
         {
-            ModelState.AddModelError(string.Empty, outcome.ErrorMessage ?? "Password reset failed.");
+            var outcome = await _authApiClient.ResetPasswordAsync(model.Email, model.Token, model.NewPassword, ct);
+            if (!outcome.Success)
+            {
+                ModelState.AddModelError(string.Empty, outcome.ErrorMessage ?? "Password reset failed.");
+                return View(model);
+            }
+
+            return RedirectToAction(nameof(PasswordUpdated));
+        }
+        catch (HttpRequestException)
+        {
+            ModelState.AddModelError(string.Empty, "Unable to reach MDMS.API. Ensure the Backend API is running.");
             return View(model);
         }
-
-        return RedirectToAction(nameof(PasswordUpdated));
     }
 
     [HttpGet("/password-updated")]
