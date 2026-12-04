@@ -1,12 +1,14 @@
 using MDMS.Domain.Entities;
 using MDMS.Domain.Enums;
+using MDMS.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace MDMS.Infrastructure.Data;
 
 /// <summary>
-/// Idempotent development data seeder for MDMS Phase 1.
-/// Safe to execute repeatedly without duplicating records.
+/// Idempotent development data seeder for MDMS Phase 1 &amp; Phase 2 Identity.
+/// Safe to execute repeatedly without duplicating or destroying existing records.
 /// </summary>
 public static class DbSeeder
 {
@@ -14,6 +16,7 @@ public static class DbSeeder
     {
         if (await db.Zones.AnyAsync(cancellationToken))
         {
+            await BackfillZoneCoordinatesAsync(db, cancellationToken);
             return;
         }
 
@@ -444,6 +447,100 @@ public static class DbSeeder
             DefaultEmailNotifications = true,
             DefaultSmsNotifications = true
         });
+
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public static async Task SeedIdentityAsync(
+        MdmsDbContext db,
+        UserManager<ApplicationUser> userManager,
+        RoleManager<IdentityRole<int>> roleManager,
+        CancellationToken cancellationToken = default)
+    {
+        foreach (var roleName in Enum.GetNames<UserRole>())
+        {
+            if (!await roleManager.RoleExistsAsync(roleName))
+            {
+                await roleManager.CreateAsync(new IdentityRole<int>(roleName));
+            }
+        }
+
+        // Seed Identity accounts for Enterprise Admin, all Zone Admins, and sample Customers
+        var targetUsers = await db.Users
+            .Where(u => u.Role == UserRole.EnterpriseAdmin
+                || u.Role == UserRole.ZoneAdmin
+                || u.Email == "customer01@mdms.local"
+                || u.Email == "customer02@mdms.local"
+                || u.Email == "customer03@mdms.local"
+                || u.Email == "customer24@mdms.local")
+            .OrderBy(u => u.Id)
+            .ToListAsync(cancellationToken);
+
+        foreach (var domainUser in targetUsers)
+        {
+            if (domainUser.IdentityUserId.HasValue)
+            {
+                continue;
+            }
+
+            var existingIdentity = await userManager.FindByEmailAsync(domainUser.Email);
+            if (existingIdentity is null)
+            {
+                existingIdentity = new ApplicationUser
+                {
+                    UserName = domainUser.Email,
+                    Email = domainUser.Email,
+                    EmailConfirmed = true,
+                    PhoneNumber = domainUser.Phone,
+                    IsActive = domainUser.Status == EntityStatus.Active
+                };
+
+                var createResult = await userManager.CreateAsync(existingIdentity, "Mdms@1234");
+                if (!createResult.Succeeded)
+                {
+                    continue;
+                }
+            }
+
+            var roleName = domainUser.Role.ToString();
+            if (!await userManager.IsInRoleAsync(existingIdentity, roleName))
+            {
+                await userManager.AddToRoleAsync(existingIdentity, roleName);
+            }
+
+            domainUser.IdentityUserId = existingIdentity.Id;
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    private static async Task BackfillZoneCoordinatesAsync(MdmsDbContext db, CancellationToken cancellationToken)
+    {
+        var coords = new Dictionary<string, (double Lat, double Lng)>
+        {
+            ["ZN-001"] = (28.6139, 77.2090), // Delhi NCR North
+            ["ZN-002"] = (12.9716, 77.5946), // Bengaluru South
+            ["ZN-003"] = (22.5726, 88.3639), // Kolkata East
+            ["ZN-004"] = (18.5204, 73.8567)  // Pune West
+        };
+
+        var zones = await db.Zones
+            .Where(z => z.Latitude == null || z.Longitude == null)
+            .ToListAsync(cancellationToken);
+
+        if (zones.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var zone in zones)
+        {
+            if (coords.TryGetValue(zone.Code, out var c))
+            {
+                zone.Latitude ??= c.Lat;
+                zone.Longitude ??= c.Lng;
+            }
+        }
 
         await db.SaveChangesAsync(cancellationToken);
     }

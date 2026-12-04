@@ -10,8 +10,10 @@ public sealed class User
     public string Phone { get; set; } = string.Empty;
     public UserRole Role { get; set; }
     public int? ZoneId { get; set; }
+    public int? IdentityUserId { get; set; }
     public EntityStatus Status { get; set; } = EntityStatus.Active;
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+    public uint Version { get; set; }
 
     public Zone? Zone { get; set; }
     public ICollection<Meter> Meters { get; set; } = new List<Meter>();

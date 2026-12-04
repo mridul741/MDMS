@@ -1,0 +1,50 @@
+@model MDMS.Frontend.ViewModels.LoginViewModel
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Sign In";
+}
+
+<h1 class="h4 fw-bold mb-1">Sign in to MDMS</h1>
+<p class="text-muted small mb-3">Phase 1 UI prototype — enter credentials to test validation.</p>
+
+@if (ViewBag.ValidationNotice is string notice)
+{
+    <div class="alert alert-info small py-2" role="alert">@notice</div>
+}
+
+<form asp-controller="Auth" asp-action="Login" method="post" novalidate>
+    @Html.AntiForgeryToken()
+
+    <div class="mb-3">
+        <label asp-for="Email" class="form-label">Email address <span class="text-danger">*</span></label>
+        <input asp-for="Email" class="form-control" placeholder="name@mdms.local" autocomplete="username" />
+        <span asp-validation-for="Email" class="text-danger small"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Password" class="form-label">Password <span class="text-danger">*</span></label>
+        <div class="input-group">
+            <input asp-for="Password" id="loginPassword" class="form-control" placeholder="Enter your password" autocomplete="current-password" />
+            <button type="button" class="btn btn-outline-secondary" data-toggle-password="loginPassword">Show</button>
+        </div>
+        <span asp-validation-for="Password" class="text-danger small"></span>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="form-check">
+            <input asp-for="RememberMe" class="form-check-input" />
+            <label asp-for="RememberMe" class="form-check-label small"></label>
+        </div>
+        <a href="/forgot-password" class="small text-decoration-none">Forgot Password?</a>
+    </div>
+
+    <button type="submit" class="btn btn-dark w-100 mb-3">Sign In</button>
+</form>
+
+<hr class="my-3" />
+<div class="small text-muted fw-semibold mb-2">Temporary Development Role Switcher</div>
+<div class="d-grid gap-2">
+    <a asp-controller="EndUser" asp-action="Dashboard" class="btn btn-outline-primary btn-sm">Preview End-user Area</a>
+    <a asp-controller="ZoneAdmin" asp-action="Dashboard" class="btn btn-outline-primary btn-sm">Preview Zone Admin Area</a>
+    <a asp-controller="EnterpriseAdmin" asp-action="Dashboard" class="btn btn-outline-primary btn-sm">Preview Enterprise Admin Area</a>
+</div>

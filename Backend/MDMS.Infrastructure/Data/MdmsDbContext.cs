@@ -1,15 +1,18 @@
 using MDMS.Domain.Entities;
+using MDMS.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace MDMS.Infrastructure.Data;
 
-public sealed class MdmsDbContext : DbContext
+public sealed class MdmsDbContext : IdentityDbContext<ApplicationUser, IdentityRole<int>, int>
 {
     public MdmsDbContext(DbContextOptions<MdmsDbContext> options) : base(options)
     {
     }
 
-    public DbSet<User> Users => Set<User>();
+    public new DbSet<User> Users => Set<User>();
     public DbSet<Zone> Zones => Set<Zone>();
     public DbSet<Meter> Meters => Set<Meter>();
     public DbSet<MeterReading> MeterReadings => Set<MeterReading>();
@@ -21,24 +24,39 @@ public sealed class MdmsDbContext : DbContext
     public DbSet<ZoneSetting> ZoneSettings => Set<ZoneSetting>();
     public DbSet<EnterpriseSetting> EnterpriseSettings => Set<EnterpriseSetting>();
     public DbSet<UserNotificationPreference> UserNotificationPreferences => Set<UserNotificationPreference>();
+    public DbSet<ImportJob> ImportJobs => Set<ImportJob>();
+    public DbSet<ImportRow> ImportRows => Set<ImportRow>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
 
+        modelBuilder.Entity<ApplicationUser>(entity =>
+        {
+            entity.ToTable("AspNetUsers");
+        });
+
         modelBuilder.Entity<User>(entity =>
         {
+            entity.ToTable("Users");
             entity.HasKey(e => e.Id);
             entity.Property(e => e.Name).HasMaxLength(150).IsRequired();
             entity.Property(e => e.Email).HasMaxLength(200).IsRequired();
             entity.Property(e => e.Phone).HasMaxLength(30).IsRequired();
             entity.Property(e => e.Role).HasConversion<string>().HasMaxLength(30);
             entity.Property(e => e.Status).HasConversion<string>().HasMaxLength(20);
+            entity.Property(e => e.Version).IsConcurrencyToken();
             entity.HasIndex(e => e.Email).IsUnique();
+            entity.HasIndex(e => e.IdentityUserId).IsUnique();
 
             entity.HasOne(e => e.Zone)
                 .WithMany(z => z.Users)
                 .HasForeignKey(e => e.ZoneId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            entity.HasOne<ApplicationUser>()
+                .WithOne()
+                .HasForeignKey<User>(e => e.IdentityUserId)
                 .OnDelete(DeleteBehavior.SetNull);
         });
 
@@ -51,6 +69,7 @@ public sealed class MdmsDbContext : DbContext
             entity.Property(e => e.Pincode).HasMaxLength(20).IsRequired();
             entity.Property(e => e.Description).HasMaxLength(500);
             entity.Property(e => e.Status).HasConversion<string>().HasMaxLength(20);
+            entity.Property(e => e.Version).IsConcurrencyToken();
             entity.HasIndex(e => e.Code).IsUnique();
 
             entity.HasOne(e => e.AssignedAdmin)
@@ -67,6 +86,7 @@ public sealed class MdmsDbContext : DbContext
             entity.Property(e => e.Status).HasConversion<string>().HasMaxLength(20);
             entity.Property(e => e.LastReading).HasPrecision(18, 2);
             entity.Property(e => e.TariffCategory).HasMaxLength(60).IsRequired();
+            entity.Property(e => e.Version).IsConcurrencyToken();
             entity.HasIndex(e => e.MeterNumber).IsUnique();
 
             entity.HasOne(e => e.Owner)
@@ -178,6 +198,7 @@ public sealed class MdmsDbContext : DbContext
             entity.HasKey(e => e.Id);
             entity.Property(e => e.HighConsumptionThreshold).HasPrecision(18, 2);
             entity.Property(e => e.LowConsumptionThreshold).HasPrecision(18, 2);
+            entity.Property(e => e.Version).IsConcurrencyToken();
             entity.HasIndex(e => e.ZoneId).IsUnique();
 
             entity.HasOne(e => e.Zone)
@@ -192,6 +213,7 @@ public sealed class MdmsDbContext : DbContext
             entity.Property(e => e.TimeZone).HasMaxLength(80).IsRequired();
             entity.Property(e => e.DefaultLanguage).HasMaxLength(20).IsRequired();
             entity.Property(e => e.Currency).HasMaxLength(10).IsRequired();
+            entity.Property(e => e.Version).IsConcurrencyToken();
         });
 
         modelBuilder.Entity<UserNotificationPreference>(entity =>
@@ -202,6 +224,36 @@ public sealed class MdmsDbContext : DbContext
             entity.HasOne(e => e.User)
                 .WithOne(u => u.NotificationPreference)
                 .HasForeignKey<UserNotificationPreference>(e => e.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ImportJob>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.JobType).HasConversion<string>().HasMaxLength(20);
+            entity.Property(e => e.Status).HasConversion<string>().HasMaxLength(20);
+            entity.Property(e => e.FileName).HasMaxLength(255).IsRequired();
+
+            entity.HasOne(e => e.Zone)
+                .WithMany()
+                .HasForeignKey(e => e.ZoneId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(e => e.UploadedByUser)
+                .WithMany()
+                .HasForeignKey(e => e.UploadedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<ImportRow>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.RawDataJson).IsRequired();
+            entity.Property(e => e.ErrorMessage).HasMaxLength(500);
+
+            entity.HasOne(e => e.ImportJob)
+                .WithMany(j => j.Rows)
+                .HasForeignKey(e => e.ImportJobId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
     }
