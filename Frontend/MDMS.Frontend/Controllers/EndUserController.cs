@@ -147,6 +147,37 @@ namespace MDMS.Frontend.Controllers
             }
         }
 
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> PayBillMock(
+            int billId,
+            string methodLabel = "UPI",
+            bool simulateFailure = false,
+            string? returnTo = null,
+            CancellationToken ct = default)
+        {
+            var result = await _apiClient.ProcessMockPaymentAsync(billId, methodLabel, simulateFailure, ct);
+            if (!result.Success || result.Data is null)
+            {
+                TempData["ErrorMessage"] = result.ErrorMessage ?? "Payment could not be processed.";
+            }
+            else if (string.Equals(result.Data.Status, "Succeeded", StringComparison.OrdinalIgnoreCase))
+            {
+                TempData["SuccessMessage"] = $"Payment succeeded! Ref: {result.Data.ReferenceNumber} (₹{result.Data.Amount:N2} via {result.Data.MethodLabel}).";
+            }
+            else
+            {
+                TempData["ErrorMessage"] = $"Payment failed (Ref: {result.Data.ReferenceNumber}): {result.Data.FailureReason ?? "Transaction declined."}";
+            }
+
+            if (string.Equals(returnTo, "Bills", StringComparison.OrdinalIgnoreCase))
+            {
+                return RedirectToAction(nameof(Bills));
+            }
+
+            return RedirectToAction(nameof(BillDetails), new { id = billId });
+        }
+
         public async Task<IActionResult> MeterData(
             int? meterId = null,
             string range = "Week",

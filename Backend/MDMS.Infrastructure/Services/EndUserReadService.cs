@@ -161,6 +161,7 @@ public sealed class EndUserReadService : IEndUserReadService
                 .ThenInclude(c => c.Zone)
             .Include(b => b.Meter)
             .Include(b => b.BillDays)
+            .Include(b => b.PaymentTransactions)
             .FirstOrDefaultAsync(b => b.Id == billId, ct);
 
         if (bill is null)
@@ -171,6 +172,19 @@ public sealed class EndUserReadService : IEndUserReadService
         var days = bill.BillDays
             .OrderBy(d => d.Date)
             .Select(d => new BillDayDto(d.Date, d.Reading, d.ConsumptionKwh, d.Cost))
+            .ToList();
+
+        var payments = bill.PaymentTransactions
+            .OrderByDescending(p => p.CreatedAtUtc)
+            .Select(p => new PaymentTransactionDto(
+                p.Id,
+                p.BillId,
+                p.ReferenceNumber,
+                p.Amount,
+                p.MethodLabel,
+                p.Status.ToString(),
+                p.FailureReason,
+                p.CreatedAtUtc))
             .ToList();
 
         return new BillDetailDto(
@@ -185,7 +199,8 @@ public sealed class EndUserReadService : IEndUserReadService
             bill.DueDate,
             bill.Status.ToString(),
             bill.PaidOnDate,
-            days);
+            days,
+            payments);
     }
 
     public async Task<MeterReadingsResponseDto?> GetMeterReadingsAsync(

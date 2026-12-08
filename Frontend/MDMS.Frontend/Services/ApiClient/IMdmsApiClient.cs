@@ -77,4 +77,7 @@ public interface IMdmsApiClient
 
     // Phase 3 Fixed-Tariff Billing
     Task<ApiWriteResult<GeneratedBillDto>> GenerateBillAsync(int meterId, DateTime billingMonth, CancellationToken ct = default);
+
+    // Phase 3 Dummy Payments
+    Task<ApiWriteResult<MockPaymentResponseDto>> ProcessMockPaymentAsync(int billId, string methodLabel, bool simulateFailure = false, CancellationToken ct = default);
 }

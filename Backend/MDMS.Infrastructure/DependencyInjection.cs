@@ -49,6 +49,7 @@ public static class DependencyInjection
         services.AddScoped<ICrudWriteService, CrudWriteService>();
         services.AddScoped<IOperationsService, OperationsService>();
         services.AddScoped<IBillingService, BillingService>();
+        services.AddScoped<IMockPaymentService, MockPaymentService>();
         services.AddScoped<IBulkCommandService, BulkCommandService>();
         services.AddScoped<IEndUserReadService, EndUserReadService>();
         services.AddScoped<IZoneAdminReadService, ZoneAdminReadService>();
