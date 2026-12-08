@@ -305,6 +305,22 @@ public sealed class MdmsApiClient : IMdmsApiClient
         return new ApiWriteResult(outcome.Success, outcome.ErrorMessage, outcome.ValidationErrors);
     }
 
+    public Task<ApiWriteResult<BulkCommandSummaryDto>> SubmitBulkMeterCommandAsync(
+        IReadOnlyList<int> meterIds,
+        string commandType,
+        CancellationToken ct = default)
+        => SendWriteAsync<BulkCommandSummaryDto>(
+            HttpMethod.Post,
+            "api/meter-commands/bulk",
+            new { meterIds, commandType },
+            ct);
+
+    public Task<BulkCommandSummaryDto?> GetBulkCommandSummaryAsync(int requestId, CancellationToken ct = default)
+        => GetOrDefaultAsync<BulkCommandSummaryDto>($"api/meter-commands/{requestId}", ct);
+
+    public Task<IReadOnlyList<MeterCommandItemDto>?> GetBulkCommandItemsAsync(int requestId, CancellationToken ct = default)
+        => GetOrDefaultAsync<IReadOnlyList<MeterCommandItemDto>>($"api/meter-commands/{requestId}/commands", ct);
+
     private async Task<ApiWriteResult<CsvImportPreviewDto>> UploadCsvPreviewAsync(
         string relativeUrl,
         Stream fileStream,

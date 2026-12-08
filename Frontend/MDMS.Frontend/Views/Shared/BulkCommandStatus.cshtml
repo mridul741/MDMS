@@ -1,0 +1,214 @@
+@using MDMS.Frontend.Models
+@model BulkCommandStatusViewModel
+
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = $"Bulk Command #{Model.Summary.RequestId}";
+    var s = Model.Summary;
+
+    string StatusBadge(string status) => status switch
+    {
+        "Succeeded" => "bg-success",
+        "Failed" => "bg-danger",
+        "PartiallyFailed" => "bg-warning text-dark",
+        "Processing" => "bg-primary",
+        "Queued" => "bg-info text-dark",
+        _ => "bg-secondary"
+    };
+
+    bool IsInFlight(string status) => status is "Pending" or "Queued" or "Processing";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h2 class="mb-1">Bulk Command #@s.RequestId — <span class="text-primary">@s.CommandType</span></h2>
+        <p class="text-muted mb-0">
+            Status: <span id="overallStatusBadge" class="badge @StatusBadge(s.Status)">@s.Status</span>
+            <span class="ms-2 small">Created: <span id="createdAtUtc">@s.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm:ss 'UTC'")</span></span>
+            <span class="ms-2 small">Completed: <span id="completedAtUtc">@(s.CompletedAtUtc?.ToString("yyyy-MM-dd HH:mm:ss 'UTC'") ?? "—")</span></span>
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <button type="button" id="refreshStatusBtn" class="btn btn-outline-primary btn-sm">Refresh Status</button>
+        <a asp-controller="@Model.BackController" asp-action="Meters" class="btn btn-outline-secondary btn-sm">Back to Meters</a>
+    </div>
+</div>
+
+<div id="refreshErrorAlert" class="alert alert-danger d-none" role="alert"></div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-2">
+        <div class="card p-3 text-center">
+            <div class="small text-muted">Total</div>
+            <div class="fs-4 fw-bold" id="countTotal">@s.TotalCommands</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="card p-3 text-center">
+            <div class="small text-muted">Pending</div>
+            <div class="fs-4 fw-bold text-secondary" id="countPending">@s.PendingCount</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="card p-3 text-center">
+            <div class="small text-muted">Queued</div>
+            <div class="fs-4 fw-bold text-info" id="countQueued">@s.QueuedCount</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="card p-3 text-center">
+            <div class="small text-muted">Processing</div>
+            <div class="fs-4 fw-bold text-primary" id="countProcessing">@s.ProcessingCount</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="card p-3 text-center">
+            <div class="small text-muted">Succeeded</div>
+            <div class="fs-4 fw-bold text-success" id="countSucceeded">@s.SucceededCount</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="card p-3 text-center">
+            <div class="small text-muted">Failed</div>
+            <div class="fs-4 fw-bold text-danger" id="countFailed">@s.FailedCount</div>
+        </div>
+    </div>
+</div>
+
+<div class="card p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="mb-0">Per-Meter Command Results</h5>
+        <span class="small text-muted" id="autoRefreshLabel">
+            @(IsInFlight(s.Status) ? "Auto-refreshing every 2s while in progress..." : "Processing complete.")
+        </span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Meter</th>
+                    <th>Zone</th>
+                    <th>Command</th>
+                    <th>Status</th>
+                    <th>Attempts</th>
+                    <th>Reading (kWh)</th>
+                    <th>Result Message</th>
+                    <th>Processed At (UTC)</th>
+                </tr>
+            </thead>
+            <tbody id="commandsTableBody">
+                @foreach (var cmd in Model.Commands)
+                {
+                    <tr>
+                        <td>#@cmd.Id</td>
+                        <td><code>@cmd.MeterNumber</code></td>
+                        <td>@cmd.ZoneName</td>
+                        <td>@cmd.CommandType</td>
+                        <td><span class="badge @StatusBadge(cmd.Status)">@cmd.Status</span></td>
+                        <td>@cmd.AttemptCount</td>
+                        <td>@(cmd.ReadingValue?.ToString("N2") ?? "—")</td>
+                        <td>@(cmd.ResultMessage ?? "—")</td>
+                        <td class="small text-muted">@(cmd.ProcessedAtUtc?.ToString("yyyy-MM-dd HH:mm:ss") ?? "—")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const refreshUrl = '@Url.Action("BulkCommandStatusJson", Model.BackController, new { requestId = s.RequestId })';
+            const refreshBtn = document.getElementById('refreshStatusBtn');
+            const errorAlert = document.getElementById('refreshErrorAlert');
+            const autoLabel = document.getElementById('autoRefreshLabel');
+            let timerId = null;
+
+            function badgeClass(status) {
+                switch (status) {
+                    case 'Succeeded': return 'bg-success';
+                    case 'Failed': return 'bg-danger';
+                    case 'PartiallyFailed': return 'bg-warning text-dark';
+                    case 'Processing': return 'bg-primary';
+                    case 'Queued': return 'bg-info text-dark';
+                    default: return 'bg-secondary';
+                }
+            }
+
+            function fmtUtc(iso) {
+                if (!iso) return '—';
+                const d = new Date(iso);
+                return Number.isNaN(d.getTime()) ? iso : d.toISOString().replace('T', ' ').slice(0, 19);
+            }
+
+            function esc(val) {
+                const div = document.createElement('div');
+                div.textContent = val ?? '';
+                return div.innerHTML;
+            }
+
+            function render(data) {
+                const sum = data.summary;
+                const cmds = data.commands || [];
+
+                const overallBadge = document.getElementById('overallStatusBadge');
+                overallBadge.textContent = sum.status;
+                overallBadge.className = `badge ${badgeClass(sum.status)}`;
+
+                document.getElementById('completedAtUtc').textContent = sum.completedAtUtc ? `${fmtUtc(sum.completedAtUtc)} UTC` : '—';
+                document.getElementById('countTotal').textContent = sum.totalCommands;
+                document.getElementById('countPending').textContent = sum.pendingCount;
+                document.getElementById('countQueued').textContent = sum.queuedCount;
+                document.getElementById('countProcessing').textContent = sum.processingCount;
+                document.getElementById('countSucceeded').textContent = sum.succeededCount;
+                document.getElementById('countFailed').textContent = sum.failedCount;
+
+                const tbody = document.getElementById('commandsTableBody');
+                tbody.innerHTML = cmds.map(c => `
+                    <tr>
+                        <td>#${c.id}</td>
+                        <td><code>${esc(c.meterNumber)}</code></td>
+                        <td>${esc(c.zoneName)}</td>
+                        <td>${esc(c.commandType)}</td>
+                        <td><span class="badge ${badgeClass(c.status)}">${esc(c.status)}</span></td>
+                        <td>${c.attemptCount}</td>
+                        <td>${c.readingValue != null ? Number(c.readingValue).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—'}</td>
+                        <td>${c.resultMessage ? esc(c.resultMessage) : '—'}</td>
+                        <td class="small text-muted">${fmtUtc(c.processedAtUtc)}</td>
+                    </tr>
+                `).join('');
+
+                const inFlight = ['Pending', 'Queued', 'Processing'].includes(sum.status);
+                autoLabel.textContent = inFlight ? 'Auto-refreshing every 2s while in progress...' : 'Processing complete.';
+                if (!inFlight && timerId) {
+                    clearInterval(timerId);
+                    timerId = null;
+                }
+            }
+
+            async function refreshNow() {
+                errorAlert.classList.add('d-none');
+                try {
+                    const res = await fetch(refreshUrl, { headers: { 'Accept': 'application/json' } });
+                    if (!res.ok) {
+                        const err = await res.json().catch(() => ({}));
+                        throw new Error(err.message || `Refresh failed (${res.status})`);
+                    }
+                    const data = await res.json();
+                    render(data);
+                } catch (err) {
+                    errorAlert.textContent = err.message || 'Unable to refresh bulk command status.';
+                    errorAlert.classList.remove('d-none');
+                }
+            }
+
+            refreshBtn.addEventListener('click', refreshNow);
+
+            if (['Pending', 'Queued', 'Processing'].includes('@s.Status')) {
+                timerId = setInterval(refreshNow, 2000);
+            }
+        })();
+    </script>
+}

@@ -69,4 +69,9 @@ public interface IMdmsApiClient
     Task<NotificationsFeedDto?> GetNotificationFeedAsync(bool unreadOnly = false, CancellationToken ct = default);
     Task<ApiWriteResult> MarkNotificationReadAsync(int id, CancellationToken ct = default);
     Task<ApiWriteResult> MarkAllNotificationsReadAsync(CancellationToken ct = default);
+
+    // Phase 3 Bulk Meter Commands
+    Task<ApiWriteResult<BulkCommandSummaryDto>> SubmitBulkMeterCommandAsync(IReadOnlyList<int> meterIds, string commandType, CancellationToken ct = default);
+    Task<BulkCommandSummaryDto?> GetBulkCommandSummaryAsync(int requestId, CancellationToken ct = default);
+    Task<IReadOnlyList<MeterCommandItemDto>?> GetBulkCommandItemsAsync(int requestId, CancellationToken ct = default);
 }

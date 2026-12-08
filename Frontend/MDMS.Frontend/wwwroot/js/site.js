@@ -1,4 +1,4 @@
-﻿// Sidebar mobile toggle
+// Sidebar mobile toggle
 const menuButton = document.getElementById("menuButton");
 const sidebar = document.getElementById("sidebar");
 
@@ -23,14 +23,47 @@ if (menuButton && sidebar) {
     };
     updateIcon(savedTheme);
 
+    const applyChartTheme = (theme) => {
+        if (typeof Chart === "undefined") return;
+        const isDark = theme === "dark";
+        const tickColor = isDark ? "#cbd5e1" : "#475569";
+        const gridColor = isDark ? "rgba(148, 163, 184, 0.16)" : "rgba(15, 23, 42, 0.08)";
+
+        Chart.defaults.color = tickColor;
+        Chart.defaults.borderColor = gridColor;
+        if (Chart.defaults.plugins && Chart.defaults.plugins.legend && Chart.defaults.plugins.legend.labels) {
+            Chart.defaults.plugins.legend.labels.color = tickColor;
+        }
+
+        if (Chart.instances) {
+            Object.values(Chart.instances).forEach((chart) => {
+                if (chart.options?.plugins?.legend?.labels) {
+                    chart.options.plugins.legend.labels.color = tickColor;
+                }
+                if (chart.options?.scales) {
+                    Object.values(chart.options.scales).forEach((scale) => {
+                        if (scale.ticks) scale.ticks.color = tickColor;
+                        if (scale.grid) scale.grid.color = gridColor;
+                    });
+                }
+                chart.update();
+            });
+        }
+    };
+
     if (toggleBtn) {
         toggleBtn.addEventListener("click", () => {
             const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
             root.setAttribute("data-theme", next);
             localStorage.setItem("mdms-theme", next);
             updateIcon(next);
+            applyChartTheme(next);
         });
     }
+
+    window.addEventListener("DOMContentLoaded", () => {
+        applyChartTheme(root.getAttribute("data-theme") || "light");
+    });
 })();
 
 // Auto-highlight active sidebar link

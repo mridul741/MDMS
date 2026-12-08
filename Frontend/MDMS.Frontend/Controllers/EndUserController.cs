@@ -152,6 +152,8 @@ namespace MDMS.Frontend.Controllers
             string range = "Week",
             DateTime? startDate = null,
             DateTime? endDate = null,
+            int page = 1,
+            int pageSize = 15,
             CancellationToken ct = default)
         {
             ViewBag.Range = range;
@@ -175,6 +177,21 @@ namespace MDMS.Frontend.Controllers
                 if (data is null)
                 {
                     ViewBag.ApiError = $"Meter #{resolvedMeterId} was not found.";
+                }
+                else
+                {
+                    var totalCount = data.Readings.Count;
+                    var safeSize = Math.Clamp(pageSize, 5, 50);
+                    var totalPages = Math.Max(1, (int)Math.Ceiling((double)totalCount / safeSize));
+                    var safePage = Math.Clamp(page, 1, totalPages);
+                    ViewBag.Page = safePage;
+                    ViewBag.PageSize = safeSize;
+                    ViewBag.TotalCount = totalCount;
+                    ViewBag.TotalPages = totalPages;
+                    ViewBag.PagedReadings = data.Readings
+                        .Skip((safePage - 1) * safeSize)
+                        .Take(safeSize)
+                        .ToList();
                 }
 
                 return View(data);

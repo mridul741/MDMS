@@ -35,7 +35,18 @@
         <h2>Meter Management (@Model.TotalCount)</h2>
         <p class="mb-0">View and manage meters in your assigned zone.</p>
     </div>
-    <div class="d-flex flex-wrap gap-2">
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+        <form asp-action="SubmitBulkCommand" method="post" id="bulkCommandForm" class="d-flex align-items-center gap-1">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="search" value="@search" />
+            <input type="hidden" name="status" value="@status" />
+            <div id="bulkCommandIdsContainer"></div>
+            <select name="commandType" class="form-select form-select-sm" style="width: auto;" aria-label="Bulk Command Type">
+                <option value="PingMeter">Ping Meter</option>
+                <option value="RequestLatestReading">Request Latest Reading</option>
+            </select>
+            <button type="submit" class="btn btn-outline-primary btn-sm" id="bulkCommandBtn" disabled>Run Command (<span id="selectedCommandCount">0</span>)</button>
+        </form>
         <a asp-action="ExportMetersCsv" asp-route-search="@search" asp-route-status="@status" class="btn btn-outline-success btn-sm">Export CSV</a>
         <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#importMetersModal">Import CSV</button>
         <button type="button" class="btn btn-outline-danger btn-sm" id="bulkDeactivateBtn" disabled data-bs-toggle="modal" data-bs-target="#bulkDeactivateModal">Bulk Deactivate (<span id="selectedCount">0</span>)</button>
@@ -403,6 +414,9 @@
             const bulkBtn = document.getElementById('bulkDeactivateBtn');
             const countEl = document.getElementById('selectedCount');
             const idsContainer = document.getElementById('bulkIdsContainer');
+            const bulkCmdBtn = document.getElementById('bulkCommandBtn');
+            const cmdCountEl = document.getElementById('selectedCommandCount');
+            const cmdIdsContainer = document.getElementById('bulkCommandIdsContainer');
             const confirmText = document.getElementById('bulkConfirmText');
 
             function syncSelection() {
@@ -411,6 +425,11 @@
                 if (bulkBtn) bulkBtn.disabled = selected.length === 0;
                 if (idsContainer) {
                     idsContainer.innerHTML = selected.map(id => `<input type="hidden" name="ids" value="${id}" />`).join('');
+                }
+                if (cmdCountEl) cmdCountEl.textContent = selected.length;
+                if (bulkCmdBtn) bulkCmdBtn.disabled = selected.length === 0;
+                if (cmdIdsContainer) {
+                    cmdIdsContainer.innerHTML = selected.map(id => `<input type="hidden" name="meterIds" value="${id}" />`).join('');
                 }
                 if (confirmText) confirmText.textContent = `Deactivate ${selected.length} selected meter(s)?`;
             }
