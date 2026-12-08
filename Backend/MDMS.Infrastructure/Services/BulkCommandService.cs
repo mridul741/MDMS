@@ -10,10 +10,12 @@ namespace MDMS.Infrastructure.Services;
 public sealed class BulkCommandService : IBulkCommandService
 {
     private readonly MdmsDbContext _db;
+    private readonly IRabbitMqPublisher _publisher;
 
-    public BulkCommandService(MdmsDbContext db)
+    public BulkCommandService(MdmsDbContext db, IRabbitMqPublisher publisher)
     {
         _db = db;
+        _publisher = publisher;
     }
 
     public async Task<BulkCommandSummaryDto> CreateBulkCommandAsync(
@@ -99,6 +101,25 @@ public sealed class BulkCommandService : IBulkCommandService
         });
         await _db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
+
+        var anyQueued = false;
+        foreach (var cmd in entity.Commands)
+        {
+            var published = await _publisher.PublishMeterCommandAsync(
+                new MeterCommandMessage(cmd.Id, entity.Id, cmd.MeterId, cmd.CommandType.ToString()),
+                ct);
+            if (published)
+            {
+                cmd.Status = MeterCommandStatus.Queued;
+                anyQueued = true;
+            }
+        }
+
+        if (anyQueued)
+        {
+            entity.Status = MeterCommandStatus.Queued;
+            await _db.SaveChangesAsync(ct);
+        }
 
         return MapSummary(entity, entity.Commands.ToList());
     }
