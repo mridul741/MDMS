@@ -11,21 +11,26 @@ public sealed class BillsController : ControllerBase
 {
     private readonly IEndUserReadService _endUserReadService;
     private readonly IOperationsService _operationsService;
+    private readonly IBillingService _billingService;
     private readonly ICurrentUserService _currentUser;
 
     public BillsController(
         IEndUserReadService endUserReadService,
         IOperationsService operationsService,
+        IBillingService billingService,
         ICurrentUserService currentUser)
     {
         _endUserReadService = endUserReadService;
         _operationsService = operationsService;
+        _billingService = billingService;
         _currentUser = currentUser;
     }
 
-    [Authorize(Policy = "EndUserOnly")]
+    [Authorize]
     [HttpGet]
     public async Task<IActionResult> GetBills(
+        [FromQuery] int? zoneId = null,
+        [FromQuery] int? customerId = null,
         [FromQuery] string? status = null,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,
@@ -35,8 +40,8 @@ public sealed class BillsController : ControllerBase
         CancellationToken cancellationToken = default)
     {
         var user = await RequireActiveUserAsync(cancellationToken);
-        var result = await _endUserReadService.GetBillsAsync(
-            user.DomainUserId, status, page, pageSize, search, sortBy, sortDir, cancellationToken);
+        var result = await _billingService.GetScopedBillsAsync(
+            user, zoneId, customerId, status, page, pageSize, search, sortBy, sortDir, cancellationToken);
         return Ok(result);
     }
 

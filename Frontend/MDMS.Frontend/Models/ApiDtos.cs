@@ -38,7 +38,8 @@ public sealed record BillSummaryDto(
     decimal TotalAmount,
     DateTime DueDate,
     string Status,
-    DateTime? PaidOnDate);
+    DateTime? PaidOnDate,
+    decimal? ConsumptionKwh = null);
 
 public sealed record BillDayDto(
     DateTime Date,

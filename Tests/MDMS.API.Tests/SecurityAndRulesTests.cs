@@ -246,6 +246,81 @@ public sealed class SecurityAndRulesTests : IClassFixture<WebApplicationFactory<
         Assert.True(updatedItems[0].TryGetProperty("readingValue", out var readingProp) && readingProp.ValueKind == JsonValueKind.Number);
     }
 
+    [Fact]
+    public async Task FixedTariffBilling_CalculatesConsumption_And_BlocksDuplicatePeriodWith409()
+    {
+        var adminToken = await LoginAsync("zone.north@mdms.local", "Mdms@1234");
+        var testMonth = new DateTime(2099, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<MdmsDbContext>();
+            var existingBills = db.Bills
+                .Where(b => b.MeterId == 1 && b.BillingMonth == testMonth)
+                .ToList();
+            if (existingBills.Count > 0)
+            {
+                db.Bills.RemoveRange(existingBills);
+            }
+
+            var existingReadings = db.MeterReadings
+                .Where(r => r.MeterId == 1 && r.ReadingTimestamp >= testMonth && r.ReadingTimestamp < testMonth.AddMonths(1))
+                .ToList();
+            if (existingReadings.Count > 0)
+            {
+                db.MeterReadings.RemoveRange(existingReadings);
+            }
+
+            db.MeterReadings.AddRange(
+                new MDMS.Domain.Entities.MeterReading
+                {
+                    MeterId = 1,
+                    ReadingValue = 1000.00m,
+                    ReadingTimestamp = testMonth.AddDays(1),
+                    Source = "Test",
+                    Notes = "Opening"
+                },
+                new MDMS.Domain.Entities.MeterReading
+                {
+                    MeterId = 1,
+                    ReadingValue = 1125.50m,
+                    ReadingTimestamp = testMonth.AddDays(20),
+                    Source = "Test",
+                    Notes = "Closing"
+                });
+            await db.SaveChangesAsync();
+        }
+
+        var createRes = await SendJsonWithTokenAsync(
+            HttpMethod.Post,
+            "/api/billing/generate",
+            adminToken,
+            new { meterId = 1, billingMonth = testMonth });
+
+        Assert.Equal(HttpStatusCode.Created, createRes.StatusCode);
+        var created = await createRes.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        var consumption = created.GetProperty("consumptionKwh").GetDecimal();
+        var tariff = created.GetProperty("tariffPerKwh").GetDecimal();
+        var total = created.GetProperty("totalAmount").GetDecimal();
+
+        Assert.Equal(125.50m, consumption);
+        Assert.Equal(Math.Round(125.50m * tariff, 2), total);
+
+        var dupRes = await SendJsonWithTokenAsync(
+            HttpMethod.Post,
+            "/api/billing/generate",
+            adminToken,
+            new { meterId = 1, billingMonth = testMonth });
+
+        Assert.Equal(HttpStatusCode.Conflict, dupRes.StatusCode);
+
+        var billsRes = await SendWithTokenAsync(HttpMethod.Get, "/api/bills?pageSize=50", adminToken);
+        Assert.Equal(HttpStatusCode.OK, billsRes.StatusCode);
+        var billsBody = await billsRes.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        var items = billsBody.GetProperty("items").EnumerateArray().ToList();
+        Assert.Contains(items, b => b.GetProperty("meterId").GetInt32() == 1 && b.GetProperty("consumptionKwh").GetDecimal() == 125.50m);
+    }
+
     private async Task<string> LoginAsync(string email, string password)
     {
         var res = await _client.PostAsJsonAsync("/api/auth/login", new { email, password });

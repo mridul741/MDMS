@@ -146,7 +146,8 @@ public sealed class EndUserReadService : IEndUserReadService
                 b.TotalAmount,
                 b.DueDate,
                 b.Status.ToString(),
-                b.PaidOnDate))
+                b.PaidOnDate,
+                b.ConsumptionKwh))
             .ToListAsync(ct);
 
         return new PagedResultDto<BillSummaryDto>(items, totalCount, page, pageSize);
