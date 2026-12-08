@@ -113,6 +113,77 @@ namespace MDMS.Frontend.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SubmitBulkCommand(List<int> meterIds, string commandType, string? search = null, string? status = null, CancellationToken ct = default)
+        {
+            if (meterIds is null || meterIds.Count == 0)
+            {
+                TempData["ErrorMessage"] = "Select at least one meter to run a bulk command.";
+                return RedirectToAction(nameof(Meters), new { search, status });
+            }
+
+            if (string.IsNullOrWhiteSpace(commandType))
+            {
+                TempData["ErrorMessage"] = "Please select a command type.";
+                return RedirectToAction(nameof(Meters), new { search, status });
+            }
+
+            var result = await _apiClient.SubmitBulkMeterCommandAsync(meterIds, commandType, ct);
+            if (!result.Success || result.Data is null)
+            {
+                TempData["ErrorMessage"] = FormatWriteError(result, "Bulk command submission failed.");
+                return RedirectToAction(nameof(Meters), new { search, status });
+            }
+
+            TempData["SuccessMessage"] = $"Bulk command #{result.Data.RequestId} ({result.Data.CommandType}) queued for {result.Data.TotalCommands} meter(s).";
+            return RedirectToAction(nameof(BulkCommandStatus), new { requestId = result.Data.RequestId });
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> BulkCommandStatus(int requestId, CancellationToken ct = default)
+        {
+            try
+            {
+                var summary = await _apiClient.GetBulkCommandSummaryAsync(requestId, ct);
+                if (summary is null)
+                {
+                    TempData["ErrorMessage"] = $"Bulk command request #{requestId} was not found.";
+                    return RedirectToAction(nameof(Meters));
+                }
+
+                var commands = await _apiClient.GetBulkCommandItemsAsync(requestId, ct) ?? Array.Empty<MeterCommandItemDto>();
+                return View("~/Views/Shared/BulkCommandStatus.cshtml", new BulkCommandStatusViewModel(summary, commands, "ZoneAdmin"));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to load bulk command status for request {RequestId}.", requestId);
+                TempData["ErrorMessage"] = "Unable to load bulk command status from the Backend API.";
+                return RedirectToAction(nameof(Meters));
+            }
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> BulkCommandStatusJson(int requestId, CancellationToken ct = default)
+        {
+            try
+            {
+                var summary = await _apiClient.GetBulkCommandSummaryAsync(requestId, ct);
+                if (summary is null)
+                {
+                    return NotFound(new { message = $"Bulk command request #{requestId} was not found." });
+                }
+
+                var commands = await _apiClient.GetBulkCommandItemsAsync(requestId, ct) ?? Array.Empty<MeterCommandItemDto>();
+                return Json(new { summary, commands });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to refresh bulk command status for request {RequestId}.", requestId);
+                return StatusCode(502, new { message = "Unable to refresh bulk command status from Backend API." });
+            }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> ImportMetersPreview(IFormFile csvFile, CancellationToken ct = default)
         {
             if (csvFile is null || csvFile.Length == 0)

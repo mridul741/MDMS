@@ -52,8 +52,14 @@
     </div>
 
     <div class="dashboard-section">
-        <h4>Meter Readings (@Model.Readings.Count)</h4>
-        @if (!Model.Readings.Any())
+        @{
+            var currentPage = (int)(ViewBag.Page ?? 1);
+            var totalPages = (int)(ViewBag.TotalPages ?? 1);
+            var totalCount = (int)(ViewBag.TotalCount ?? Model.Readings.Count);
+            var pagedReadings = ViewBag.PagedReadings as IReadOnlyList<MDMS.Frontend.Models.MeterReadingRowDto> ?? Model.Readings;
+        }
+        <h4>Meter Readings (@totalCount)</h4>
+        @if (!pagedReadings.Any())
         {
             <div class="alert alert-info mb-0">No readings found for the selected range.</div>
         }
@@ -70,7 +76,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach (var row in Model.Readings)
+                        @foreach (var row in pagedReadings)
                         {
                             <tr>
                                 <td>@row.Timestamp.ToLocalTime().ToString("dd MMM yyyy HH:mm")</td>
@@ -82,6 +88,26 @@
                     </tbody>
                 </table>
             </div>
+
+            @if (totalPages > 1)
+            {
+                <nav aria-label="Meter readings pagination" class="mt-3">
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item @(currentPage <= 1 ? "disabled" : "")">
+                            <a class="page-link" asp-action="MeterData" asp-route-meterId="@Model.MeterId" asp-route-range="@range" asp-route-startDate="@ViewBag.StartDate" asp-route-endDate="@ViewBag.EndDate" asp-route-page="@(currentPage - 1)">Previous</a>
+                        </li>
+                        @for (var p = 1; p <= totalPages; p++)
+                        {
+                            <li class="page-item @(p == currentPage ? "active" : "")">
+                                <a class="page-link" asp-action="MeterData" asp-route-meterId="@Model.MeterId" asp-route-range="@range" asp-route-startDate="@ViewBag.StartDate" asp-route-endDate="@ViewBag.EndDate" asp-route-page="@p">@p</a>
+                            </li>
+                        }
+                        <li class="page-item @(currentPage >= totalPages ? "disabled" : "")">
+                            <a class="page-link" asp-action="MeterData" asp-route-meterId="@Model.MeterId" asp-route-range="@range" asp-route-startDate="@ViewBag.StartDate" asp-route-endDate="@ViewBag.EndDate" asp-route-page="@(currentPage + 1)">Next</a>
+                        </li>
+                    </ul>
+                </nav>
+            }
         }
     </div>
 }

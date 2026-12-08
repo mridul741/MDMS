@@ -66,3 +66,35 @@ public sealed record ZoneMapMarkerDto(
 public sealed record NotificationsFeedDto(
     int UnreadCount,
     IReadOnlyList<NotificationDto> Items);
+
+public sealed record BulkCommandSummaryDto(
+    int RequestId,
+    string CommandType,
+    string Status,
+    int TotalCommands,
+    int PendingCount,
+    int QueuedCount,
+    int ProcessingCount,
+    int SucceededCount,
+    int FailedCount,
+    DateTime CreatedAtUtc,
+    DateTime? CompletedAtUtc);
+
+public sealed record MeterCommandItemDto(
+    int Id,
+    int BulkCommandRequestId,
+    int MeterId,
+    string MeterNumber,
+    string ZoneName,
+    string CommandType,
+    string Status,
+    int AttemptCount,
+    string? ResultMessage,
+    decimal? ReadingValue,
+    DateTime CreatedAtUtc,
+    DateTime? ProcessedAtUtc);
+
+public sealed record BulkCommandStatusViewModel(
+    BulkCommandSummaryDto Summary,
+    IReadOnlyList<MeterCommandItemDto> Commands,
+    string BackController);
