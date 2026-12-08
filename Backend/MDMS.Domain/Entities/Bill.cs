@@ -12,8 +12,13 @@ public sealed class Bill
     public DateTime DueDate { get; set; }
     public BillStatus Status { get; set; }
     public DateTime? PaidOnDate { get; set; }
+    public decimal? OpeningReading { get; set; }
+    public decimal? ClosingReading { get; set; }
+    public decimal? ConsumptionKwh { get; set; }
+    public decimal? TariffPerKwh { get; set; }
 
     public User Customer { get; set; } = null!;
     public Meter Meter { get; set; } = null!;
     public ICollection<BillDay> BillDays { get; set; } = new List<BillDay>();
+    public ICollection<PaymentTransaction> PaymentTransactions { get; set; } = new List<PaymentTransaction>();
 }

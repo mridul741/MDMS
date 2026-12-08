@@ -11,5 +11,6 @@ public sealed class EnterpriseSetting
     public string Currency { get; set; } = "INR";
     public bool DefaultEmailNotifications { get; set; } = true;
     public bool DefaultSmsNotifications { get; set; } = true;
+    public decimal FixedTariffPerKwh { get; set; } = 5.00m;
     public uint Version { get; set; }
 }
