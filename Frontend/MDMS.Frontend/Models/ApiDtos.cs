@@ -47,6 +47,27 @@ public sealed record BillDayDto(
     decimal ConsumptionKwh,
     decimal Cost);
 
+public sealed record PaymentTransactionDto(
+    int Id,
+    int BillId,
+    string ReferenceNumber,
+    decimal Amount,
+    string MethodLabel,
+    string Status,
+    string? FailureReason,
+    DateTime CreatedAtUtc);
+
+public sealed record MockPaymentResponseDto(
+    int TransactionId,
+    int BillId,
+    string ReferenceNumber,
+    decimal Amount,
+    string MethodLabel,
+    string Status,
+    string? FailureReason,
+    string BillStatus,
+    DateTime CreatedAtUtc);
+
 public sealed record BillDetailDto(
     int Id,
     int CustomerId,
@@ -59,7 +80,8 @@ public sealed record BillDetailDto(
     DateTime DueDate,
     string Status,
     DateTime? PaidOnDate,
-    IReadOnlyList<BillDayDto> Days);
+    IReadOnlyList<BillDayDto> Days,
+    IReadOnlyList<PaymentTransactionDto>? Payments = null);
 
 public sealed record MeterReadingRowDto(
     DateTime Timestamp,

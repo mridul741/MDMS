@@ -321,6 +321,92 @@ public sealed class SecurityAndRulesTests : IClassFixture<WebApplicationFactory<
         Assert.Contains(items, b => b.GetProperty("meterId").GetInt32() == 1 && b.GetProperty("consumptionKwh").GetDecimal() == 125.50m);
     }
 
+    [Fact]
+    public async Task MockPayment_EnforcesOwner_TracksFailedAndSucceeded_And_BlocksDuplicateSuccess()
+    {
+        var ownerToken = await LoginAsync("customer01@mdms.local", "Mdms@1234");
+
+        int testBillId;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<MdmsDbContext>();
+            var owner = db.Users.First(u => u.Email == "customer01@mdms.local");
+            var meter = db.Meters.First(m => m.OwnerId == owner.Id);
+            var billMonth = new DateTime(2098, 11, 1, 0, 0, 0, DateTimeKind.Utc);
+
+            var existing = db.Bills.FirstOrDefault(b => b.MeterId == meter.Id && b.BillingMonth == billMonth);
+            if (existing is not null)
+            {
+                var oldTxns = db.PaymentTransactions.Where(p => p.BillId == existing.Id).ToList();
+                db.PaymentTransactions.RemoveRange(oldTxns);
+                db.Bills.Remove(existing);
+                await db.SaveChangesAsync();
+            }
+
+            var bill = new MDMS.Domain.Entities.Bill
+            {
+                CustomerId = owner.Id,
+                MeterId = meter.Id,
+                BillingMonth = billMonth,
+                OpeningReading = 500m,
+                ClosingReading = 600m,
+                ConsumptionKwh = 100m,
+                TariffPerKwh = 5m,
+                TotalAmount = 500m,
+                DueDate = billMonth.AddDays(30),
+                Status = MDMS.Domain.Enums.BillStatus.Pending
+            };
+            db.Bills.Add(bill);
+            await db.SaveChangesAsync();
+            testBillId = bill.Id;
+        }
+
+        // Non-owner rejected with 403 (bill 13 belongs to another customer)
+        var forbiddenRes = await SendJsonWithTokenAsync(
+            HttpMethod.Post,
+            "/api/bills/13/payments/mock",
+            ownerToken,
+            new { methodLabel = "UPI", simulateFailure = false });
+        Assert.Equal(HttpStatusCode.Forbidden, forbiddenRes.StatusCode);
+
+        // Simulated Failed outcome keeps bill Pending
+        var failRes = await SendJsonWithTokenAsync(
+            HttpMethod.Post,
+            $"/api/bills/{testBillId}/payments/mock",
+            ownerToken,
+            new { methodLabel = "UPI", simulateFailure = true });
+        var failBodyRaw = await failRes.Content.ReadAsStringAsync();
+        Assert.True(failRes.StatusCode == HttpStatusCode.OK, $"Expected 200 OK, got {failRes.StatusCode}: {failBodyRaw}");
+        var failBody = JsonSerializer.Deserialize<JsonElement>(failBodyRaw, JsonOptions);
+        Assert.Equal("Failed", failBody.GetProperty("status").GetString());
+        Assert.Equal("Pending", failBody.GetProperty("billStatus").GetString());
+
+        // Successful outcome marks bill Paid
+        var okRes = await SendJsonWithTokenAsync(
+            HttpMethod.Post,
+            $"/api/bills/{testBillId}/payments/mock",
+            ownerToken,
+            new { methodLabel = "Card", simulateFailure = false });
+        Assert.Equal(HttpStatusCode.OK, okRes.StatusCode);
+        var okBody = await okRes.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        Assert.Equal("Succeeded", okBody.GetProperty("status").GetString());
+        Assert.Equal("Paid", okBody.GetProperty("billStatus").GetString());
+
+        // Second payment on already-paid bill blocked with 409 Conflict
+        var dupPayRes = await SendJsonWithTokenAsync(
+            HttpMethod.Post,
+            $"/api/bills/{testBillId}/payments/mock",
+            ownerToken,
+            new { methodLabel = "Net Banking", simulateFailure = false });
+        Assert.Equal(HttpStatusCode.Conflict, dupPayRes.StatusCode);
+
+        // Bill details includes payment history
+        var detailRes = await SendWithTokenAsync(HttpMethod.Get, $"/api/bills/{testBillId}", ownerToken);
+        Assert.Equal(HttpStatusCode.OK, detailRes.StatusCode);
+        var detailBody = await detailRes.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        Assert.Equal(2, detailBody.GetProperty("payments").GetArrayLength());
+    }
+
     private async Task<string> LoginAsync(string email, string password)
     {
         var res = await _client.PostAsJsonAsync("/api/auth/login", new { email, password });

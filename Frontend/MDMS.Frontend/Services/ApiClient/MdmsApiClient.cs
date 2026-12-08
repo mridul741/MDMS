@@ -331,6 +331,17 @@ public sealed class MdmsApiClient : IMdmsApiClient
             new { meterId, billingMonth },
             ct);
 
+    public Task<ApiWriteResult<MockPaymentResponseDto>> ProcessMockPaymentAsync(
+        int billId,
+        string methodLabel,
+        bool simulateFailure = false,
+        CancellationToken ct = default)
+        => SendWriteAsync<MockPaymentResponseDto>(
+            HttpMethod.Post,
+            $"api/bills/{billId}/payments/mock",
+            new { methodLabel, simulateFailure },
+            ct);
+
     private async Task<ApiWriteResult<CsvImportPreviewDto>> UploadCsvPreviewAsync(
         string relativeUrl,
         Stream fileStream,

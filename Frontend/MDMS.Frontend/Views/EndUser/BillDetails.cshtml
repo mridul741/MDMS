@@ -19,6 +19,10 @@
     <div class="d-flex gap-2">
         @if (Model != null)
         {
+            @if (Model.Status != "Paid")
+            {
+                <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#payNowModal">Pay Now</button>
+            }
             <a asp-controller="EndUser" asp-action="DownloadBillPdf" asp-route-id="@Model.Id" class="btn btn-primary">Download PDF</a>
         }
         <button type="button" class="btn btn-outline-secondary" onclick="window.print()">Print</button>
@@ -108,9 +112,82 @@ else
         }
     </div>
 
-    <div class="dashboard-section d-flex flex-wrap gap-2 align-items-center">
-        <button type="button" class="btn btn-outline-secondary" disabled>Download PDF (Phase 2)</button>
-        <button type="button" class="btn btn-primary" disabled>Pay Now (Phase 3)</button>
-        <span class="text-muted ms-2">Read-only in Phase 1.</span>
+    <div class="dashboard-section">
+        <h4>Payment History</h4>
+        @if (Model.Payments == null || !Model.Payments.Any())
+        {
+            <div class="alert alert-info mb-0">No payment attempts recorded for this bill yet.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Reference</th>
+                            <th>Method</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th>Details</th>
+                            <th>Date (UTC)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in Model.Payments)
+                        {
+                            var payBadge = p.Status == "Succeeded" ? "bg-success" : "bg-danger";
+                            <tr>
+                                <td><code>@p.ReferenceNumber</code></td>
+                                <td>@p.MethodLabel</td>
+                                <td>₹@p.Amount.ToString("N2")</td>
+                                <td><span class="badge @payBadge">@p.Status</span></td>
+                                <td class="small text-muted">@(p.FailureReason ?? "Completed")</td>
+                                <td class="small text-muted">@p.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
     </div>
+
+    @if (Model.Status != "Paid")
+    {
+        <div class="modal fade" id="payNowModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <form asp-controller="EndUser" asp-action="PayBillMock" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="billId" value="@Model.Id" />
+                        <input type="hidden" name="returnTo" value="BillDetails" />
+                        <div class="modal-header">
+                            <h5 class="modal-title">Pay Bill — @Model.BillingMonth.ToString("MMM yyyy")</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            <p class="small text-muted mb-3">Meter: <strong>@Model.MeterNumber</strong> | Amount: <strong>₹@Model.TotalAmount.ToString("N2")</strong></p>
+                            <div class="mb-3">
+                                <label class="form-label">Payment Method</label>
+                                <select name="methodLabel" class="form-select" required>
+                                    <option value="UPI">UPI</option>
+                                    <option value="Card">Card</option>
+                                    <option value="Net Banking">Net Banking</option>
+                                </select>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="simulateFailure" value="true" id="simulateFailureDetailCheck" />
+                                <label class="form-check-label small text-muted" for="simulateFailureDetailCheck">
+                                    Simulate failed payment outcome (keeps bill unpaid)
+                                </label>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" class="btn btn-success">Confirm Payment</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
 }

@@ -104,11 +104,22 @@
                             <td>₹@bill.TotalAmount.ToString("N2")</td>
                             <td><span class="badge @badgeClass">@bill.Status</span></td>
                             <td class="d-flex gap-1">
+                                @if (bill.Status != "Paid")
+                                {
+                                    <button type="button"
+                                            class="btn btn-sm btn-success"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#payNowModal"
+                                            data-bill-id="@bill.Id"
+                                            data-bill-label="@bill.BillingMonth.ToString("MMM yyyy") (@bill.MeterNumber) — ₹@bill.TotalAmount.ToString("N2")">
+                                        Pay Now
+                                    </button>
+                                }
                                 <a asp-controller="EndUser"
                                    asp-action="BillDetails"
                                    asp-route-id="@bill.Id"
                                    class="btn btn-sm btn-primary">
-                                    @(bill.Status == "Paid" ? "View" : "View / Pay")
+                                    View
                                 </a>
                                 <a asp-controller="EndUser"
                                    asp-action="DownloadBillPdf"
@@ -144,3 +155,56 @@
         }
     }
 </div>
+
+<!-- Mock Pay Now Modal -->
+<div class="modal fade" id="payNowModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-controller="EndUser" asp-action="PayBillMock" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="billId" id="payNowBillId" value="" />
+                <input type="hidden" name="returnTo" value="Bills" />
+                <div class="modal-header">
+                    <h5 class="modal-title">Pay Bill (Simulated)</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small text-muted mb-3" id="payNowBillSummary"></p>
+                    <div class="mb-3">
+                        <label class="form-label">Payment Method</label>
+                        <select name="methodLabel" class="form-select" required>
+                            <option value="UPI">UPI</option>
+                            <option value="Card">Card</option>
+                            <option value="Net Banking">Net Banking</option>
+                        </select>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="simulateFailure" value="true" id="simulateFailureCheck" />
+                        <label class="form-check-label small text-muted" for="simulateFailureCheck">
+                            Simulate failed payment outcome (keeps bill unpaid)
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">Confirm Payment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const modal = document.getElementById('payNowModal');
+            if (modal) {
+                modal.addEventListener('show.bs.modal', evt => {
+                    const btn = evt.relatedTarget;
+                    document.getElementById('payNowBillId').value = btn.dataset.billId || '';
+                    document.getElementById('payNowBillSummary').textContent = btn.dataset.billLabel || '';
+                });
+            }
+        })();
+    </script>
+}

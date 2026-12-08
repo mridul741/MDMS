@@ -1,3 +1,4 @@
+using MDMS.Application.DTOs.Bills;
 using MDMS.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -12,17 +13,20 @@ public sealed class BillsController : ControllerBase
     private readonly IEndUserReadService _endUserReadService;
     private readonly IOperationsService _operationsService;
     private readonly IBillingService _billingService;
+    private readonly IMockPaymentService _mockPaymentService;
     private readonly ICurrentUserService _currentUser;
 
     public BillsController(
         IEndUserReadService endUserReadService,
         IOperationsService operationsService,
         IBillingService billingService,
+        IMockPaymentService mockPaymentService,
         ICurrentUserService currentUser)
     {
         _endUserReadService = endUserReadService;
         _operationsService = operationsService;
         _billingService = billingService;
+        _mockPaymentService = mockPaymentService;
         _currentUser = currentUser;
     }
 
@@ -70,6 +74,18 @@ public sealed class BillsController : ControllerBase
         var actor = await RequireActiveUserAsync(cancellationToken);
         var file = await _operationsService.GenerateBillPdfAsync(id, actor, cancellationToken);
         return File(file.Content, file.ContentType, file.FileName);
+    }
+
+    [Authorize(Policy = "EndUserOnly")]
+    [HttpPost("{id:int}/payments/mock")]
+    public async Task<IActionResult> ProcessMockPayment(
+        int id,
+        [FromBody] MockPaymentRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var user = await RequireActiveUserAsync(cancellationToken);
+        var result = await _mockPaymentService.ProcessMockPaymentAsync(id, request, user, cancellationToken);
+        return Ok(result);
     }
 
     private async Task<CurrentUserContext> RequireActiveUserAsync(CancellationToken ct)
