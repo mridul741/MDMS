@@ -187,7 +187,9 @@ public sealed record AlertDto(
     string Type,
     string Severity,
     string Status,
-    DateTime Timestamp);
+    DateTime Timestamp,
+    decimal? ConsumptionKwh = null,
+    decimal? ThresholdKwh = null);
 
 public sealed record ZoneSettingDto(
     int ZoneId,

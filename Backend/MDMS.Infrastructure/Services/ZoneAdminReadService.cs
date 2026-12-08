@@ -334,7 +334,8 @@ public sealed class ZoneAdminReadService : IZoneAdminReadService
         string? search = null,
         string? sortBy = null,
         string? sortDir = null,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        int? customerId = null)
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 100);
@@ -354,6 +355,11 @@ public sealed class ZoneAdminReadService : IZoneAdminReadService
         if (effectiveZoneId.HasValue)
         {
             query = query.Where(a => a.ZoneId == effectiveZoneId.Value);
+        }
+
+        if (customerId.HasValue)
+        {
+            query = query.Where(a => a.CustomerId == customerId.Value || (a.Meter != null && a.Meter.OwnerId == customerId.Value));
         }
 
         if (!string.IsNullOrWhiteSpace(severity) &&
@@ -403,7 +409,9 @@ public sealed class ZoneAdminReadService : IZoneAdminReadService
                 a.Type,
                 a.Severity.ToString(),
                 a.Status.ToString(),
-                a.Timestamp))
+                a.Timestamp,
+                a.ConsumptionKwh,
+                a.ThresholdKwh))
             .ToListAsync(ct);
 
         return new PagedResultDto<AlertDto>(items, totalCount, page, pageSize);

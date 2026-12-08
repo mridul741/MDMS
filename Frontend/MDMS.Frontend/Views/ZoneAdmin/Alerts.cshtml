@@ -63,6 +63,8 @@
                     <tr>
                         <th><a class="text-decoration-none text-dark" asp-action="Alerts" asp-route-search="@search" asp-route-severity="@severity" asp-route-status="@status" asp-route-sortBy="title" asp-route-sortDir="@NextDir("title")">Alert</a></th>
                         <th>Meter</th>
+                        <th>Consumption</th>
+                        <th>Threshold</th>
                         <th><a class="text-decoration-none text-dark" asp-action="Alerts" asp-route-search="@search" asp-route-severity="@severity" asp-route-status="@status" asp-route-sortBy="severity" asp-route-sortDir="@NextDir("severity")">Severity</a></th>
                         <th><a class="text-decoration-none text-dark" asp-action="Alerts" asp-route-search="@search" asp-route-severity="@severity" asp-route-status="@status" asp-route-sortBy="status" asp-route-sortDir="@NextDir("status")">Status</a></th>
                         <th><a class="text-decoration-none text-dark" asp-action="Alerts" asp-route-search="@search" asp-route-severity="@severity" asp-route-status="@status" asp-route-sortBy="timestamp" asp-route-sortDir="@NextDir("timestamp")">Timestamp</a></th>
@@ -83,6 +85,8 @@
                                 <small class="text-muted">@a.Message</small>
                             </td>
                             <td>@(a.MeterNumber ?? "—")</td>
+                            <td>@(a.ConsumptionKwh.HasValue ? $"{a.ConsumptionKwh.Value:N2} kWh" : "—")</td>
+                            <td>@(a.ThresholdKwh.HasValue ? $"{a.ThresholdKwh.Value:N2} kWh" : "—")</td>
                             <td><span class="badge @sevClass">@a.Severity</span></td>
                             <td>@a.Status</td>
                             <td>@a.Timestamp.ToLocalTime().ToString("dd MMM yyyy HH:mm")</td>

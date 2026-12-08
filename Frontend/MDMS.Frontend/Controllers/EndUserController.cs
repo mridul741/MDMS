@@ -246,12 +246,15 @@ namespace MDMS.Frontend.Controllers
             {
                 var items = await _apiClient.GetNotificationsAsync(userId, unreadOnly, ct)
                     ?? Array.Empty<NotificationDto>();
+                var alertsPage = await _apiClient.GetAlertsAsync(page: 1, pageSize: 20, ct: ct);
+                ViewBag.MeterAlerts = alertsPage?.Items ?? Array.Empty<AlertDto>();
                 return View(items);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to load Notifications from backend API.");
                 ViewBag.ApiError = "Unable to load notifications from the Backend API.";
+                ViewBag.MeterAlerts = Array.Empty<AlertDto>();
                 return View(Array.Empty<NotificationDto>());
             }
         }
