@@ -134,6 +134,66 @@ public sealed class SecurityAndRulesTests : IClassFixture<WebApplicationFactory<
         Assert.True(items.GetArrayLength() >= 1);
     }
 
+    [Fact]
+    public async Task BulkMeterCommands_ZoneAdmin_Can_Create_And_Query_Own_Zone_Meters()
+    {
+        var zoneToken = await LoginAsync("zone.north@mdms.local", "Mdms@1234");
+        var metersRes = await SendWithTokenAsync(HttpMethod.Get, "/api/meters?scope=zone&pageSize=2", zoneToken);
+        metersRes.EnsureSuccessStatusCode();
+        var metersJson = await metersRes.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        var meterIds = metersJson.GetProperty("meters").GetProperty("items")
+            .EnumerateArray()
+            .Select(m => m.GetProperty("id").GetInt32())
+            .ToList();
+        Assert.True(meterIds.Count >= 1);
+
+        var createRes = await SendJsonWithTokenAsync(
+            HttpMethod.Post,
+            "/api/meter-commands/bulk",
+            zoneToken,
+            new { meterIds, commandType = "PingMeter" });
+
+        Assert.Equal(HttpStatusCode.Created, createRes.StatusCode);
+        var summary = await createRes.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        var requestId = summary.GetProperty("requestId").GetInt32();
+        Assert.Equal(meterIds.Count, summary.GetProperty("totalCommands").GetInt32());
+
+        var getSummary = await SendWithTokenAsync(HttpMethod.Get, $"/api/meter-commands/{requestId}", zoneToken);
+        Assert.Equal(HttpStatusCode.OK, getSummary.StatusCode);
+
+        var getItems = await SendWithTokenAsync(HttpMethod.Get, $"/api/meter-commands/{requestId}/commands", zoneToken);
+        Assert.Equal(HttpStatusCode.OK, getItems.StatusCode);
+        var items = await getItems.Content.ReadFromJsonAsync<JsonElement[]>(JsonOptions);
+        Assert.NotNull(items);
+        Assert.Equal(meterIds.Count, items.Length);
+    }
+
+    [Fact]
+    public async Task BulkMeterCommands_ZoneAdmin_Cannot_Target_Other_Zone_And_Customer_Is_Forbidden()
+    {
+        var entToken = await LoginAsync("enterprise.admin@mdms.local", "Mdms@1234");
+        var southMetersRes = await SendWithTokenAsync(HttpMethod.Get, "/api/meters?zoneId=2&pageSize=1", entToken);
+        southMetersRes.EnsureSuccessStatusCode();
+        var southJson = await southMetersRes.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        var southMeterId = southJson.GetProperty("meters").GetProperty("items")[0].GetProperty("id").GetInt32();
+
+        var northToken = await LoginAsync("zone.north@mdms.local", "Mdms@1234");
+        var crossZoneRes = await SendJsonWithTokenAsync(
+            HttpMethod.Post,
+            "/api/meter-commands/bulk",
+            northToken,
+            new { meterIds = new[] { southMeterId }, commandType = "RequestLatestReading" });
+        Assert.Equal(HttpStatusCode.Forbidden, crossZoneRes.StatusCode);
+
+        var custToken = await LoginAsync("customer01@mdms.local", "Mdms@1234");
+        var custRes = await SendJsonWithTokenAsync(
+            HttpMethod.Post,
+            "/api/meter-commands/bulk",
+            custToken,
+            new { meterIds = new[] { southMeterId }, commandType = "PingMeter" });
+        Assert.Equal(HttpStatusCode.Forbidden, custRes.StatusCode);
+    }
+
     private async Task<string> LoginAsync(string email, string password)
     {
         var res = await _client.PostAsJsonAsync("/api/auth/login", new { email, password });
