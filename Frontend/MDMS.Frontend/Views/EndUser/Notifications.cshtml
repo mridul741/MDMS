@@ -4,6 +4,7 @@
     ViewData["Title"] = "Alerts & Notifications";
     var unreadOnly = (ViewBag.UnreadOnly as bool?) ?? false;
     var unreadCount = Model.Count(n => !n.IsRead);
+    var meterAlerts = ViewBag.MeterAlerts as IReadOnlyList<MDMS.Frontend.Models.AlertDto> ?? Array.Empty<MDMS.Frontend.Models.AlertDto>();
 }
 
 @if (ViewBag.ApiError != null)
@@ -97,6 +98,47 @@
                                     </form>
                                 }
                             </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<div class="dashboard-section">
+    <h4>Meter Threshold Alerts</h4>
+    @if (!meterAlerts.Any())
+    {
+        <div class="alert alert-info mb-0">No high-consumption alerts for your meters.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th>Meter</th>
+                        <th>Alert</th>
+                        <th>Consumption</th>
+                        <th>Threshold</th>
+                        <th>Status</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var alert in meterAlerts)
+                    {
+                        <tr>
+                            <td><code>@(alert.MeterNumber ?? "—")</code></td>
+                            <td>
+                                <strong>@alert.Title</strong><br />
+                                <small class="text-muted">@alert.Message</small>
+                            </td>
+                            <td>@(alert.ConsumptionKwh.HasValue ? $"{alert.ConsumptionKwh.Value:N2} kWh" : "—")</td>
+                            <td>@(alert.ThresholdKwh.HasValue ? $"{alert.ThresholdKwh.Value:N2} kWh" : "—")</td>
+                            <td><span class="badge @(alert.Severity == "Critical" ? "bg-danger" : "bg-warning text-dark")">@alert.Status</span></td>
+                            <td>@alert.Timestamp.ToLocalTime().ToString("dd MMM yyyy HH:mm")</td>
                         </tr>
                     }
                 </tbody>

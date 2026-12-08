@@ -407,6 +407,93 @@ public sealed class SecurityAndRulesTests : IClassFixture<WebApplicationFactory<
         Assert.Equal(2, detailBody.GetProperty("payments").GetArrayLength());
     }
 
+    [Fact]
+    public async Task HighConsumptionAlert_CreatedOnlyWhenExceedingThreshold_And_ScopedByRole()
+    {
+        var zoneToken = await LoginAsync("zone.north@mdms.local", "Mdms@1234");
+        var entToken = await LoginAsync("enterprise.admin@mdms.local", "Mdms@1234");
+        var custToken = await LoginAsync("customer01@mdms.local", "Mdms@1234");
+
+        int ownerMeterId;
+        int otherZoneMeterId;
+        var belowMonth = new DateTime(2097, 5, 1, 0, 0, 0, DateTimeKind.Utc);
+        var aboveMonth = new DateTime(2097, 6, 1, 0, 0, 0, DateTimeKind.Utc);
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<MdmsDbContext>();
+            var owner = db.Users.First(u => u.Email == "customer01@mdms.local");
+            var ownerMeter = db.Meters.First(m => m.OwnerId == owner.Id);
+            ownerMeterId = ownerMeter.Id;
+
+            otherZoneMeterId = db.Meters.First(m => m.ZoneId != ownerMeter.ZoneId).Id;
+
+            var zoneSetting = db.ZoneSettings.FirstOrDefault(z => z.ZoneId == ownerMeter.ZoneId);
+            if (zoneSetting is null)
+            {
+                zoneSetting = new MDMS.Domain.Entities.ZoneSetting
+                {
+                    ZoneId = ownerMeter.ZoneId,
+                    HighConsumptionThreshold = 200m,
+                    LowConsumptionThreshold = 10m,
+                    AbnormalReadingFrequencyHours = 24,
+                    InactiveMeterDurationDays = 7
+                };
+                db.ZoneSettings.Add(zoneSetting);
+            }
+            else
+            {
+                zoneSetting.HighConsumptionThreshold = 200m;
+            }
+
+            var oldBills = db.Bills.Where(b => b.MeterId == ownerMeterId && (b.BillingMonth == belowMonth || b.BillingMonth == aboveMonth)).ToList();
+            db.Bills.RemoveRange(oldBills);
+
+            var oldReadings = db.MeterReadings.Where(r => r.MeterId == ownerMeterId && (r.ReadingTimestamp >= belowMonth && r.ReadingTimestamp < aboveMonth.AddMonths(1))).ToList();
+            db.MeterReadings.RemoveRange(oldReadings);
+
+            var oldAlerts = db.Alerts.Where(a => a.MeterId == ownerMeterId && a.Type == "HighConsumption").ToList();
+            db.Alerts.RemoveRange(oldAlerts);
+
+            db.MeterReadings.AddRange(
+                new MDMS.Domain.Entities.MeterReading { MeterId = ownerMeterId, ReadingValue = 100m, ReadingTimestamp = belowMonth.AddDays(1), Source = "Test", Notes = "Open <= threshold" },
+                new MDMS.Domain.Entities.MeterReading { MeterId = ownerMeterId, ReadingValue = 250m, ReadingTimestamp = belowMonth.AddDays(20), Source = "Test", Notes = "Close <= threshold (150 kWh)" },
+                new MDMS.Domain.Entities.MeterReading { MeterId = ownerMeterId, ReadingValue = 300m, ReadingTimestamp = aboveMonth.AddDays(1), Source = "Test", Notes = "Open > threshold" },
+                new MDMS.Domain.Entities.MeterReading { MeterId = ownerMeterId, ReadingValue = 550m, ReadingTimestamp = aboveMonth.AddDays(20), Source = "Test", Notes = "Close > threshold (250 kWh)" }
+            );
+            await db.SaveChangesAsync();
+        }
+
+        // Below threshold (150 kWh <= 200 kWh): no HighConsumption alert created
+        var belowRes = await SendJsonWithTokenAsync(HttpMethod.Post, "/api/billing/generate", entToken, new { meterId = ownerMeterId, billingMonth = belowMonth });
+        Assert.Equal(HttpStatusCode.Created, belowRes.StatusCode);
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<MdmsDbContext>();
+            Assert.False(db.Alerts.Any(a => a.MeterId == ownerMeterId && a.Type == "HighConsumption"));
+        }
+
+        // Above threshold (250 kWh > 200 kWh): HighConsumption alert created
+        var aboveRes = await SendJsonWithTokenAsync(HttpMethod.Post, "/api/billing/generate", entToken, new { meterId = ownerMeterId, billingMonth = aboveMonth });
+        Assert.Equal(HttpStatusCode.Created, aboveRes.StatusCode);
+
+        // Customer sees own meter's alert via GET /api/alerts
+        var custAlertsRes = await SendWithTokenAsync(HttpMethod.Get, "/api/alerts?pageSize=50", custToken);
+        Assert.Equal(HttpStatusCode.OK, custAlertsRes.StatusCode);
+        var custItems = (await custAlertsRes.Content.ReadFromJsonAsync<JsonElement>(JsonOptions)).GetProperty("items").EnumerateArray().ToList();
+        Assert.Contains(custItems, a => a.GetProperty("meterId").GetInt32() == ownerMeterId && a.GetProperty("consumptionKwh").GetDecimal() == 250m && a.GetProperty("thresholdKwh").GetDecimal() == 200m);
+        Assert.DoesNotContain(custItems, a => a.TryGetProperty("meterId", out var m) && m.ValueKind == JsonValueKind.Number && m.GetInt32() == otherZoneMeterId);
+
+        // Zone Admin cannot query another zone's alerts
+        var zoneForbidden = await SendWithTokenAsync(HttpMethod.Get, "/api/alerts?zoneId=2", zoneToken);
+        Assert.Equal(HttpStatusCode.Forbidden, zoneForbidden.StatusCode);
+
+        // Enterprise Admin sees alerts across zones
+        var entAlertsRes = await SendWithTokenAsync(HttpMethod.Get, "/api/alerts?pageSize=50", entToken);
+        Assert.Equal(HttpStatusCode.OK, entAlertsRes.StatusCode);
+    }
+
     private async Task<string> LoginAsync(string email, string password)
     {
         var res = await _client.PostAsJsonAsync("/api/auth/login", new { email, password });

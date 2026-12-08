@@ -42,7 +42,8 @@ public interface IZoneAdminReadService
         string? search = null,
         string? sortBy = null,
         string? sortDir = null,
-        CancellationToken ct = default);
+        CancellationToken ct = default,
+        int? customerId = null);
 
     Task<ZoneSettingDto?> GetZoneSettingsAsync(int? zoneId, CancellationToken ct = default);
 }

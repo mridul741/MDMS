@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace MDMS.API.Controllers;
 
-[Authorize(Policy = "ZoneAdminOrEnterprise")]
+[Authorize]
 [ApiController]
 [Route("api/[controller]")]
 public sealed class AlertsController : ControllerBase
@@ -39,7 +39,15 @@ public sealed class AlertsController : ControllerBase
         }
 
         int? effectiveZoneId = zoneId;
-        if (user.Role == "ZoneAdmin")
+        int? customerId = null;
+
+        if (user.Role is "Customer" or "EndUser")
+        {
+            customerId = user.DomainUserId;
+            effectiveZoneId = null;
+            scope = null;
+        }
+        else if (user.Role == "ZoneAdmin")
         {
             if (zoneId.HasValue && zoneId.Value != user.ZoneId)
             {
@@ -48,9 +56,13 @@ public sealed class AlertsController : ControllerBase
             effectiveZoneId = user.ZoneId ?? throw new UnauthorizedAccessException("Zone Admin has no assigned zone.");
             scope = "zone";
         }
+        else if (user.Role != "EnterpriseAdmin")
+        {
+            throw new UnauthorizedAccessException("Role is not authorized to view alerts.");
+        }
 
         var result = await _zoneAdminReadService.GetAlertsAsync(
-            scope, effectiveZoneId, severity, status, page, pageSize, search, sortBy, sortDir, cancellationToken);
+            scope, effectiveZoneId, severity, status, page, pageSize, search, sortBy, sortDir, cancellationToken, customerId);
         return Ok(result);
     }
 }

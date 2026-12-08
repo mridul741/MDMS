@@ -108,6 +108,31 @@ public sealed class BillingService : IBillingService
 
         _db.Bills.Add(bill);
 
+        var thresholdKwh = await _db.ZoneSettings
+            .AsNoTracking()
+            .Where(z => z.ZoneId == meter.ZoneId)
+            .Select(z => (decimal?)z.HighConsumptionThreshold)
+            .FirstOrDefaultAsync(ct);
+
+        if (thresholdKwh.HasValue && thresholdKwh.Value > 0m && consumptionKwh > thresholdKwh.Value)
+        {
+            var isCritical = consumptionKwh >= thresholdKwh.Value * 1.5m;
+            _db.Alerts.Add(new Alert
+            {
+                ZoneId = meter.ZoneId,
+                MeterId = meter.Id,
+                CustomerId = meter.OwnerId,
+                Title = $"High Consumption Alert — {meter.MeterNumber}",
+                Message = $"Period consumption {consumptionKwh:N2} kWh exceeded zone threshold {thresholdKwh.Value:N2} kWh for {normalizedMonth:MMMM yyyy}.",
+                Type = "HighConsumption",
+                Severity = isCritical ? AlertSeverity.Critical : AlertSeverity.Warning,
+                Status = AlertStatus.Open,
+                ConsumptionKwh = consumptionKwh,
+                ThresholdKwh = thresholdKwh.Value,
+                Timestamp = DateTime.UtcNow
+            });
+        }
+
         var actorName = await _db.Users
             .Where(u => u.Id == actor.DomainUserId)
             .Select(u => u.Name)
@@ -162,7 +187,7 @@ public sealed class BillingService : IBillingService
             .Include(b => b.Meter)
             .AsQueryable();
 
-        if (actor.Role == "EndUser")
+        if (actor.Role is "Customer" or "EndUser")
         {
             query = query.Where(b => b.CustomerId == actor.DomainUserId);
         }
@@ -180,7 +205,7 @@ public sealed class BillingService : IBillingService
                 query = query.Where(b => b.CustomerId == customerId.Value);
             }
         }
-        else
+        else if (actor.Role == "EnterpriseAdmin")
         {
             if (zoneId.HasValue)
             {
@@ -190,6 +215,10 @@ public sealed class BillingService : IBillingService
             {
                 query = query.Where(b => b.CustomerId == customerId.Value);
             }
+        }
+        else
+        {
+            throw new UnauthorizedAccessException("Role is not authorized to view bills.");
         }
 
         if (!string.IsNullOrWhiteSpace(status) && Enum.TryParse<BillStatus>(status, true, out var parsedStatus))
