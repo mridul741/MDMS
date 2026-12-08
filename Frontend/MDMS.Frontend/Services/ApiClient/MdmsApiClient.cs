@@ -321,6 +321,16 @@ public sealed class MdmsApiClient : IMdmsApiClient
     public Task<IReadOnlyList<MeterCommandItemDto>?> GetBulkCommandItemsAsync(int requestId, CancellationToken ct = default)
         => GetOrDefaultAsync<IReadOnlyList<MeterCommandItemDto>>($"api/meter-commands/{requestId}/commands", ct);
 
+    public Task<ApiWriteResult<GeneratedBillDto>> GenerateBillAsync(
+        int meterId,
+        DateTime billingMonth,
+        CancellationToken ct = default)
+        => SendWriteAsync<GeneratedBillDto>(
+            HttpMethod.Post,
+            "api/billing/generate",
+            new { meterId, billingMonth },
+            ct);
+
     private async Task<ApiWriteResult<CsvImportPreviewDto>> UploadCsvPreviewAsync(
         string relativeUrl,
         Stream fileStream,

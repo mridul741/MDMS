@@ -74,4 +74,7 @@ public interface IMdmsApiClient
     Task<ApiWriteResult<BulkCommandSummaryDto>> SubmitBulkMeterCommandAsync(IReadOnlyList<int> meterIds, string commandType, CancellationToken ct = default);
     Task<BulkCommandSummaryDto?> GetBulkCommandSummaryAsync(int requestId, CancellationToken ct = default);
     Task<IReadOnlyList<MeterCommandItemDto>?> GetBulkCommandItemsAsync(int requestId, CancellationToken ct = default);
+
+    // Phase 3 Fixed-Tariff Billing
+    Task<ApiWriteResult<GeneratedBillDto>> GenerateBillAsync(int meterId, DateTime billingMonth, CancellationToken ct = default);
 }

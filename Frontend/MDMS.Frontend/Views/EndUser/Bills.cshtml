@@ -81,6 +81,7 @@
                         <th><a class="text-decoration-none text-dark" asp-action="Bills" asp-route-search="@search" asp-route-status="@selectedStatus" asp-route-sortBy="billingMonth" asp-route-sortDir="@NextDir("billingMonth")">Bill Month</a></th>
                         <th><a class="text-decoration-none text-dark" asp-action="Bills" asp-route-search="@search" asp-route-status="@selectedStatus" asp-route-sortBy="meterNumber" asp-route-sortDir="@NextDir("meterNumber")">Meter</a></th>
                         <th><a class="text-decoration-none text-dark" asp-action="Bills" asp-route-search="@search" asp-route-status="@selectedStatus" asp-route-sortBy="dueDate" asp-route-sortDir="@NextDir("dueDate")">Due Date</a></th>
+                        <th>Consumption</th>
                         <th><a class="text-decoration-none text-dark" asp-action="Bills" asp-route-search="@search" asp-route-status="@selectedStatus" asp-route-sortBy="totalAmount" asp-route-sortDir="@NextDir("totalAmount")">Amount</a></th>
                         <th><a class="text-decoration-none text-dark" asp-action="Bills" asp-route-search="@search" asp-route-status="@selectedStatus" asp-route-sortBy="status" asp-route-sortDir="@NextDir("status")">Status</a></th>
                         <th>Actions</th>
@@ -99,6 +100,7 @@
                             <td>@bill.BillingMonth.ToString("MMMM yyyy")</td>
                             <td>@bill.MeterNumber</td>
                             <td>@bill.DueDate.ToString("dd MMM yyyy")</td>
+                            <td>@(bill.ConsumptionKwh.HasValue ? $"{bill.ConsumptionKwh.Value:N2} kWh" : "—")</td>
                             <td>₹@bill.TotalAmount.ToString("N2")</td>
                             <td><span class="badge @badgeClass">@bill.Status</span></td>
                             <td class="d-flex gap-1">

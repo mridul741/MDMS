@@ -184,6 +184,27 @@ namespace MDMS.Frontend.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        public async Task<IActionResult> GenerateBill(int meterId, string billingMonth, string? search = null, string? status = null, CancellationToken ct = default)
+        {
+            if (meterId <= 0 || !DateTime.TryParse($"{billingMonth}-01", out var parsedMonth))
+            {
+                TempData["ErrorMessage"] = "Select a valid meter and billing month (YYYY-MM).";
+                return RedirectToAction(nameof(Meters), new { search, status });
+            }
+
+            var result = await _apiClient.GenerateBillAsync(meterId, DateTime.SpecifyKind(parsedMonth, DateTimeKind.Utc), ct);
+            if (!result.Success || result.Data is null)
+            {
+                TempData["ErrorMessage"] = FormatWriteError(result, "Bill generation failed.");
+                return RedirectToAction(nameof(Meters), new { search, status });
+            }
+
+            TempData["SuccessMessage"] = $"Generated bill #{result.Data.Id} for {result.Data.MeterNumber} ({result.Data.BillingMonth:MMM yyyy}): {result.Data.ConsumptionKwh:N2} kWh = ₹{result.Data.TotalAmount:N2}.";
+            return RedirectToAction(nameof(Meters), new { search, status });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> ImportMetersPreview(IFormFile csvFile, CancellationToken ct = default)
         {
             if (csvFile is null || csvFile.Length == 0)

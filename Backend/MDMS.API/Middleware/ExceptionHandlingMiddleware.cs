@@ -51,6 +51,11 @@ public sealed class ExceptionHandlingMiddleware
             _logger.LogWarning(ex, "Validation error for {Path}", context.Request.Path);
             await WriteProblemDetailsAsync(context, HttpStatusCode.BadRequest, "Bad Request", ex.Message);
         }
+        catch (InvalidOperationException ex)
+        {
+            _logger.LogWarning(ex, "Conflict error for {Path}", context.Request.Path);
+            await WriteProblemDetailsAsync(context, HttpStatusCode.Conflict, "Conflict", ex.Message);
+        }
         catch (DbUpdateConcurrencyException ex)
         {
             _logger.LogWarning(ex, "Concurrency conflict for {Path}", context.Request.Path);

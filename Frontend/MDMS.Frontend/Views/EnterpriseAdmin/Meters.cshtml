@@ -43,6 +43,7 @@
             <button type="submit" class="btn btn-sm btn-outline-primary" id="bulkCommandBtn" disabled>Run Command (<span id="selectedCommandCount">0</span>)</button>
         </form>
         <a asp-action="ExportMetersCsv" asp-route-zoneId="@selectedZoneId" asp-route-search="@search" asp-route-status="@status" class="btn btn-sm btn-outline-success">Export CSV</a>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#generateBillModal">Generate Bill</button>
         <button type="button" class="btn btn-sm btn-outline-danger" id="bulkDeactivateBtn" disabled data-bs-toggle="modal" data-bs-target="#bulkDeactivateModal">Bulk Deactivate (<span id="selectedCount">0</span>)</button>
     </div>
 </div>
@@ -155,6 +156,46 @@
         }
     </div>
 }
+
+<!-- Generate Bill Modal -->
+<div class="modal fade" id="generateBillModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-action="GenerateBill" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="zoneId" value="@selectedZoneId" />
+                <input type="hidden" name="search" value="@search" />
+                <input type="hidden" name="status" value="@status" />
+                <div class="modal-header">
+                    <h5 class="modal-title">Generate Fixed-Tariff Bill</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Meter</label>
+                        <select name="meterId" class="form-select" required>
+                            @if (Model != null)
+                            {
+                                foreach (var m in Model.Meters.Items)
+                                {
+                                    <option value="@m.Id">@m.MeterNumber (@m.OwnerName)</option>
+                                }
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label">Billing Month</label>
+                        <input type="month" name="billingMonth" class="form-control" value="@DateTime.UtcNow.ToString("yyyy-MM")" required />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Generate Bill</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 
 <!-- Bulk Deactivate Modal -->
 <div class="modal fade" id="bulkDeactivateModal" tabindex="-1" aria-hidden="true">

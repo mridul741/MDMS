@@ -98,3 +98,18 @@ public sealed record BulkCommandStatusViewModel(
     BulkCommandSummaryDto Summary,
     IReadOnlyList<MeterCommandItemDto> Commands,
     string BackController);
+
+public sealed record GeneratedBillDto(
+    int Id,
+    int MeterId,
+    string MeterNumber,
+    int CustomerId,
+    string CustomerName,
+    DateTime BillingMonth,
+    decimal OpeningReading,
+    decimal ClosingReading,
+    decimal ConsumptionKwh,
+    decimal TariffPerKwh,
+    decimal TotalAmount,
+    DateTime DueDate,
+    string Status);

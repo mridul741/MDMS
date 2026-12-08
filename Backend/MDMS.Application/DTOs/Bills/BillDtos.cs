@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace MDMS.Application.DTOs.Bills;
 
 public sealed record BillSummaryDto(
@@ -8,7 +10,32 @@ public sealed record BillSummaryDto(
     decimal TotalAmount,
     DateTime DueDate,
     string Status,
-    DateTime? PaidOnDate);
+    DateTime? PaidOnDate,
+    decimal? ConsumptionKwh = null);
+
+public sealed class GenerateBillRequestDto
+{
+    [Range(1, int.MaxValue)]
+    public int MeterId { get; set; }
+
+    [Required]
+    public DateTime BillingMonth { get; set; }
+}
+
+public sealed record GeneratedBillDto(
+    int Id,
+    int MeterId,
+    string MeterNumber,
+    int CustomerId,
+    string CustomerName,
+    DateTime BillingMonth,
+    decimal OpeningReading,
+    decimal ClosingReading,
+    decimal ConsumptionKwh,
+    decimal TariffPerKwh,
+    decimal TotalAmount,
+    DateTime DueDate,
+    string Status);
 
 public sealed record BillDayDto(
     DateTime Date,
