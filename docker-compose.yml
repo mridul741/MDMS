@@ -1,0 +1,124 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: mdms-postgres
+    environment:
+      POSTGRES_DB: mdms_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: mdms_postgres_pw
+    ports:
+      - "5432:5432"
+    volumes:
+      - mdms_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d mdms_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - mdms-network
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: mdms-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - mdms-network
+
+  mdms-api:
+    build:
+      context: .
+      dockerfile: Backend/MDMS.API/Dockerfile
+    container_name: mdms-api
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=mdms_db;Username=postgres;Password=mdms_postgres_pw
+      JwtSettings__Issuer: MDMS.API
+      JwtSettings__Audience: MDMS.Frontend
+      JwtSettings__SigningKey: MDMS-Phase3-Docker-Jwt-Signing-Key-AtLeast-32-Chars!
+      JwtSettings__AccessTokenMinutes: "60"
+      RabbitMq__Enabled: "true"
+      RabbitMq__Host: rabbitmq
+      RabbitMq__Port: "5672"
+      RabbitMq__Username: guest
+      RabbitMq__Password: guest
+      RabbitMq__VirtualHost: /
+      RabbitMq__ExchangeName: mdms.commands.exchange
+      RabbitMq__QueueName: mdms.meter.commands
+      RabbitMq__RoutingKey: meter.command
+      RabbitMq__MaxRetryAttempts: "3"
+      Cors__AllowedOrigins__0: http://localhost:5200
+      Cors__AllowedOrigins__1: http://mdms-web:8080
+    ports:
+      - "5010:8080"
+    networks:
+      - mdms-network
+
+  mdms-worker:
+    build:
+      context: .
+      dockerfile: Backend/MDMS.Worker/Dockerfile
+    container_name: mdms-worker
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      mdms-api:
+        condition: service_started
+    environment:
+      DOTNET_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=mdms_db;Username=postgres;Password=mdms_postgres_pw
+      RabbitMq__Enabled: "true"
+      RabbitMq__Host: rabbitmq
+      RabbitMq__Port: "5672"
+      RabbitMq__Username: guest
+      RabbitMq__Password: guest
+      RabbitMq__VirtualHost: /
+      RabbitMq__ExchangeName: mdms.commands.exchange
+      RabbitMq__QueueName: mdms.meter.commands
+      RabbitMq__RoutingKey: meter.command
+      RabbitMq__MaxRetryAttempts: "3"
+    restart: on-failure
+    networks:
+      - mdms-network
+
+  mdms-web:
+    build:
+      context: .
+      dockerfile: Frontend/MDMS.Frontend/Dockerfile
+    container_name: mdms-web
+    depends_on:
+      mdms-api:
+        condition: service_started
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      BackendApi__BaseUrl: http://mdms-api:8080/
+    ports:
+      - "5200:8080"
+    networks:
+      - mdms-network
+
+volumes:
+  mdms_postgres_data:
+
+networks:
+  mdms-network:
+    driver: bridge
