@@ -61,3 +61,24 @@ public enum ImportJobStatus
     Committed = 2,
     Failed = 3
 }
+
+public enum MeterCommandType
+{
+    PingMeter = 1,
+    RequestLatestReading = 2
+}
+
+public enum MeterCommandStatus
+{
+    Pending = 1,
+    Queued = 2,
+    Processing = 3,
+    Succeeded = 4,
+    Failed = 5
+}
+
+public enum PaymentTransactionStatus
+{
+    Succeeded = 1,
+    Failed = 2
+}

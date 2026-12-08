@@ -26,6 +26,9 @@ public sealed class MdmsDbContext : IdentityDbContext<ApplicationUser, IdentityR
     public DbSet<UserNotificationPreference> UserNotificationPreferences => Set<UserNotificationPreference>();
     public DbSet<ImportJob> ImportJobs => Set<ImportJob>();
     public DbSet<ImportRow> ImportRows => Set<ImportRow>();
+    public DbSet<BulkCommandRequest> BulkCommandRequests => Set<BulkCommandRequest>();
+    public DbSet<MeterCommand> MeterCommands => Set<MeterCommand>();
+    public DbSet<PaymentTransaction> PaymentTransactions => Set<PaymentTransaction>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -118,7 +121,12 @@ public sealed class MdmsDbContext : IdentityDbContext<ApplicationUser, IdentityR
         {
             entity.HasKey(e => e.Id);
             entity.Property(e => e.TotalAmount).HasPrecision(18, 2);
+            entity.Property(e => e.OpeningReading).HasPrecision(18, 2);
+            entity.Property(e => e.ClosingReading).HasPrecision(18, 2);
+            entity.Property(e => e.ConsumptionKwh).HasPrecision(18, 2);
+            entity.Property(e => e.TariffPerKwh).HasPrecision(18, 2);
             entity.Property(e => e.Status).HasConversion<string>().HasMaxLength(20);
+            entity.HasIndex(e => new { e.MeterId, e.BillingMonth }).IsUnique();
 
             entity.HasOne(e => e.Customer)
                 .WithMany(u => u.Bills)
@@ -152,6 +160,8 @@ public sealed class MdmsDbContext : IdentityDbContext<ApplicationUser, IdentityR
             entity.Property(e => e.Type).HasMaxLength(60).IsRequired();
             entity.Property(e => e.Severity).HasConversion<string>().HasMaxLength(20);
             entity.Property(e => e.Status).HasConversion<string>().HasMaxLength(20);
+            entity.Property(e => e.ConsumptionKwh).HasPrecision(18, 2);
+            entity.Property(e => e.ThresholdKwh).HasPrecision(18, 2);
 
             entity.HasOne(e => e.Zone)
                 .WithMany(z => z.Alerts)
@@ -161,6 +171,11 @@ public sealed class MdmsDbContext : IdentityDbContext<ApplicationUser, IdentityR
             entity.HasOne(e => e.Meter)
                 .WithMany(m => m.Alerts)
                 .HasForeignKey(e => e.MeterId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            entity.HasOne(e => e.Customer)
+                .WithMany()
+                .HasForeignKey(e => e.CustomerId)
                 .OnDelete(DeleteBehavior.SetNull);
         });
 
@@ -213,6 +228,7 @@ public sealed class MdmsDbContext : IdentityDbContext<ApplicationUser, IdentityR
             entity.Property(e => e.TimeZone).HasMaxLength(80).IsRequired();
             entity.Property(e => e.DefaultLanguage).HasMaxLength(20).IsRequired();
             entity.Property(e => e.Currency).HasMaxLength(10).IsRequired();
+            entity.Property(e => e.FixedTariffPerKwh).HasPrecision(18, 2).HasDefaultValue(5.00m);
             entity.Property(e => e.Version).IsConcurrencyToken();
         });
 
@@ -255,6 +271,64 @@ public sealed class MdmsDbContext : IdentityDbContext<ApplicationUser, IdentityR
                 .WithMany(j => j.Rows)
                 .HasForeignKey(e => e.ImportJobId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<BulkCommandRequest>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.CommandType).HasConversion<string>().HasMaxLength(40);
+            entity.Property(e => e.Status).HasConversion<string>().HasMaxLength(20);
+
+            entity.HasOne(e => e.RequestedByUser)
+                .WithMany()
+                .HasForeignKey(e => e.RequestedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(e => e.Zone)
+                .WithMany()
+                .HasForeignKey(e => e.ZoneId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<MeterCommand>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.CommandType).HasConversion<string>().HasMaxLength(40);
+            entity.Property(e => e.Status).HasConversion<string>().HasMaxLength(20);
+            entity.Property(e => e.ResultMessage).HasMaxLength(500);
+            entity.Property(e => e.ReadingValue).HasPrecision(18, 2);
+            entity.HasIndex(e => new { e.BulkCommandRequestId, e.MeterId }).IsUnique();
+
+            entity.HasOne(e => e.BulkCommandRequest)
+                .WithMany(r => r.Commands)
+                .HasForeignKey(e => e.BulkCommandRequestId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.Meter)
+                .WithMany()
+                .HasForeignKey(e => e.MeterId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<PaymentTransaction>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.ReferenceNumber).HasMaxLength(60).IsRequired();
+            entity.Property(e => e.Amount).HasPrecision(18, 2);
+            entity.Property(e => e.MethodLabel).HasMaxLength(40).IsRequired();
+            entity.Property(e => e.Status).HasConversion<string>().HasMaxLength(20);
+            entity.Property(e => e.FailureReason).HasMaxLength(300);
+            entity.HasIndex(e => e.ReferenceNumber).IsUnique();
+
+            entity.HasOne(e => e.Bill)
+                .WithMany(b => b.PaymentTransactions)
+                .HasForeignKey(e => e.BillId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(e => e.Customer)
+                .WithMany()
+                .HasForeignKey(e => e.CustomerId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
     }
 }
