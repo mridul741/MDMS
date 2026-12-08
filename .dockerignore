@@ -1,0 +1,12 @@
+**/.git
+**/.vs
+**/.vscode
+**/bin
+**/obj
+**/node_modules
+**/TestResults
+*.user
+*.suo
+*.log
+MDMS_Phase3_Implementation_Prompts.pdf
+MDMS_Phase_3_Project.pdf
