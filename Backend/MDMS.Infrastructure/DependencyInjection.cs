@@ -1,6 +1,8 @@
 using MDMS.Application.Interfaces;
+using MDMS.Application.Settings;
 using MDMS.Infrastructure.Data;
 using MDMS.Infrastructure.Identity;
+using MDMS.Infrastructure.Messaging;
 using MDMS.Infrastructure.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -36,6 +38,8 @@ public static class DependencyInjection
             .AddEntityFrameworkStores<MdmsDbContext>()
             .AddDefaultTokenProviders();
 
+        services.Configure<RabbitMqSettings>(configuration.GetSection(RabbitMqSettings.SectionName));
+        services.AddSingleton<IRabbitMqPublisher, RabbitMqPublisher>();
         services.AddHttpContextAccessor();
         services.AddScoped<IEmailService, SmtpEmailService>();
         services.AddScoped<IAuthService, AuthService>();

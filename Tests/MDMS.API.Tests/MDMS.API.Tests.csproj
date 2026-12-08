@@ -21,6 +21,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Backend\MDMS.API\MDMS.API.csproj" />
+    <ProjectReference Include="..\..\Backend\MDMS.Worker\MDMS.Worker.csproj">
+      <Aliases>WorkerAsm</Aliases>
+    </ProjectReference>
   </ItemGroup>
 
 </Project>

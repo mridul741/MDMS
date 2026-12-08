@@ -1,18 +1,27 @@
+extern alias WorkerAsm;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using MDMS.Application.Interfaces;
+using MDMS.Application.Settings;
+using MDMS.Infrastructure.Data;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 
 namespace MDMS.API.Tests;
 
 public sealed class SecurityAndRulesTests : IClassFixture<WebApplicationFactory<Program>>
 {
+    private readonly WebApplicationFactory<Program> _factory;
     private readonly HttpClient _client;
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public SecurityAndRulesTests(WebApplicationFactory<Program> factory)
     {
+        _factory = factory;
         _client = factory.CreateClient();
     }
 
@@ -192,6 +201,49 @@ public sealed class SecurityAndRulesTests : IClassFixture<WebApplicationFactory<
             custToken,
             new { meterIds = new[] { southMeterId }, commandType = "PingMeter" });
         Assert.Equal(HttpStatusCode.Forbidden, custRes.StatusCode);
+    }
+
+    [Fact]
+    public async Task MeterCommandProcessor_Executes_And_Is_Idempotent()
+    {
+        var zoneToken = await LoginAsync("zone.north@mdms.local", "Mdms@1234");
+        var metersRes = await SendWithTokenAsync(HttpMethod.Get, "/api/meters?scope=zone&pageSize=1", zoneToken);
+        metersRes.EnsureSuccessStatusCode();
+        var metersJson = await metersRes.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        var meterId = metersJson.GetProperty("meters").GetProperty("items")[0].GetProperty("id").GetInt32();
+
+        var createRes = await SendJsonWithTokenAsync(
+            HttpMethod.Post,
+            "/api/meter-commands/bulk",
+            zoneToken,
+            new { meterIds = new[] { meterId }, commandType = "RequestLatestReading" });
+        Assert.Equal(HttpStatusCode.Created, createRes.StatusCode);
+        var summary = await createRes.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        var requestId = summary.GetProperty("requestId").GetInt32();
+
+        var itemsRes = await SendWithTokenAsync(HttpMethod.Get, $"/api/meter-commands/{requestId}/commands", zoneToken);
+        itemsRes.EnsureSuccessStatusCode();
+        var items = await itemsRes.Content.ReadFromJsonAsync<JsonElement[]>(JsonOptions);
+        var commandId = items![0].GetProperty("id").GetInt32();
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<MdmsDbContext>();
+            var processor = new WorkerAsm::MDMS.Worker.MeterCommandProcessor(
+                db,
+                Options.Create(new RabbitMqSettings()),
+                NullLogger<WorkerAsm::MDMS.Worker.MeterCommandProcessor>.Instance);
+
+            var msg = new MeterCommandMessage(commandId, requestId, meterId, "RequestLatestReading");
+            Assert.True(await processor.ProcessAsync(msg));
+            Assert.True(await processor.ProcessAsync(msg)); // Duplicate delivery must be idempotent
+        }
+
+        var updatedItemsRes = await SendWithTokenAsync(HttpMethod.Get, $"/api/meter-commands/{requestId}/commands", zoneToken);
+        var updatedItems = await updatedItemsRes.Content.ReadFromJsonAsync<JsonElement[]>(JsonOptions);
+        Assert.Equal("Succeeded", updatedItems![0].GetProperty("status").GetString());
+        Assert.Equal(1, updatedItems[0].GetProperty("attemptCount").GetInt32());
+        Assert.True(updatedItems[0].TryGetProperty("readingValue", out var readingProp) && readingProp.ValueKind == JsonValueKind.Number);
     }
 
     private async Task<string> LoginAsync(string email, string password)
