@@ -405,6 +405,16 @@ public sealed class SecurityAndRulesTests : IClassFixture<WebApplicationFactory<
         Assert.Equal(HttpStatusCode.OK, detailRes.StatusCode);
         var detailBody = await detailRes.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
         Assert.Equal(2, detailBody.GetProperty("payments").GetArrayLength());
+
+        // Owner can download payment receipt PDF; non-owner is rejected
+        var receiptRes = await SendWithTokenAsync(HttpMethod.Get, $"/api/bills/{testBillId}/payments/receipt", ownerToken);
+        Assert.Equal(HttpStatusCode.OK, receiptRes.StatusCode);
+        Assert.Equal("application/pdf", receiptRes.Content.Headers.ContentType?.MediaType);
+        var pdfBytes = await receiptRes.Content.ReadAsByteArrayAsync();
+        Assert.True(pdfBytes.Length > 100);
+
+        var otherReceiptRes = await SendWithTokenAsync(HttpMethod.Get, "/api/bills/13/payments/receipt", ownerToken);
+        Assert.Equal(HttpStatusCode.Forbidden, otherReceiptRes.StatusCode);
     }
 
     [Fact]

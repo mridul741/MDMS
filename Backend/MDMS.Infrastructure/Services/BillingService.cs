@@ -140,7 +140,7 @@ public sealed class BillingService : IBillingService
 
         _db.AuditLogs.Add(new AuditLog
         {
-            LogCode = $"BIL-{DateTime.UtcNow:yyyyMMddHHmmss}-{meter.Id}",
+            LogCode = $"BIL-{DateTime.UtcNow:yyyyMMddHHmmssfff}-{Random.Shared.Next(1000, 9999)}",
             UserId = actor.DomainUserId,
             UserName = actorName,
             Action = "Generate Bill",

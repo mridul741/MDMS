@@ -110,7 +110,32 @@ namespace MDMS.Frontend.Controllers
             }
         }
 
-        public async Task<IActionResult> BillDetails(int? id = null, CancellationToken ct = default)
+        [HttpGet]
+        public async Task<IActionResult> DownloadPaymentReceipt(int id, int? transactionId = null, CancellationToken ct = default)
+        {
+            try
+            {
+                var file = await _apiClient.DownloadPaymentReceiptPdfAsync(id, transactionId, ct);
+                if (file is null)
+                {
+                    TempData["ErrorMessage"] = $"Payment receipt for Bill #{id} was not found.";
+                    return RedirectToAction(nameof(BillDetails), new { id });
+                }
+                return File(file.Content, file.ContentType, file.FileName);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to download payment receipt for Bill #{BillId}.", id);
+                TempData["ErrorMessage"] = "Unable to download payment receipt PDF.";
+                return RedirectToAction(nameof(BillDetails), new { id });
+            }
+        }
+
+        public async Task<IActionResult> BillDetails(
+            int? id = null,
+            int page = 1,
+            int pageSize = 10,
+            CancellationToken ct = default)
         {
             try
             {
@@ -135,6 +160,21 @@ namespace MDMS.Frontend.Controllers
                 if (detail is null)
                 {
                     ViewBag.ApiError = $"Bill #{billId} was not found.";
+                }
+                else
+                {
+                    var totalCount = detail.Days.Count;
+                    var safeSize = Math.Clamp(pageSize, 5, 50);
+                    var totalPages = Math.Max(1, (int)Math.Ceiling((double)totalCount / safeSize));
+                    var safePage = Math.Clamp(page, 1, totalPages);
+                    ViewBag.Page = safePage;
+                    ViewBag.PageSize = safeSize;
+                    ViewBag.TotalCount = totalCount;
+                    ViewBag.TotalPages = totalPages;
+                    ViewBag.PagedDays = detail.Days
+                        .Skip((safePage - 1) * safeSize)
+                        .Take(safeSize)
+                        .ToList();
                 }
 
                 return View(detail);

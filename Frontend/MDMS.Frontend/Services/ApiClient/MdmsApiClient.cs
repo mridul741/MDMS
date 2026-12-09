@@ -342,6 +342,14 @@ public sealed class MdmsApiClient : IMdmsApiClient
             new { methodLabel, simulateFailure },
             ct);
 
+    public Task<DownloadedFileDto?> DownloadPaymentReceiptPdfAsync(
+        int billId,
+        int? transactionId = null,
+        CancellationToken ct = default)
+        => DownloadFileAsync(
+            BuildUrl($"api/bills/{billId}/payments/receipt", ("transactionId", transactionId?.ToString())),
+            ct);
+
     private async Task<ApiWriteResult<CsvImportPreviewDto>> UploadCsvPreviewAsync(
         string relativeUrl,
         Stream fileStream,

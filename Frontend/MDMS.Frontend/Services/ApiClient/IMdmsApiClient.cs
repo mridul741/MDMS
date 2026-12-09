@@ -80,4 +80,5 @@ public interface IMdmsApiClient
 
     // Phase 3 Dummy Payments
     Task<ApiWriteResult<MockPaymentResponseDto>> ProcessMockPaymentAsync(int billId, string methodLabel, bool simulateFailure = false, CancellationToken ct = default);
+    Task<DownloadedFileDto?> DownloadPaymentReceiptPdfAsync(int billId, int? transactionId = null, CancellationToken ct = default);
 }

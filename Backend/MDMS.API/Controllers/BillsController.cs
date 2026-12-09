@@ -88,6 +88,17 @@ public sealed class BillsController : ControllerBase
         return Ok(result);
     }
 
+    [HttpGet("{id:int}/payments/receipt")]
+    public async Task<IActionResult> DownloadPaymentReceipt(
+        int id,
+        [FromQuery] int? transactionId = null,
+        CancellationToken cancellationToken = default)
+    {
+        var actor = await RequireActiveUserAsync(cancellationToken);
+        var file = await _mockPaymentService.GeneratePaymentReceiptPdfAsync(id, transactionId, actor, cancellationToken);
+        return File(file.Content, file.ContentType, file.FileName);
+    }
+
     private async Task<CurrentUserContext> RequireActiveUserAsync(CancellationToken ct)
     {
         var user = await _currentUser.GetCurrentUserAsync(ct)
