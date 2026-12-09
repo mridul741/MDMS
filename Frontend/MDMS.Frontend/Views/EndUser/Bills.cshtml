@@ -127,6 +127,15 @@
                                    class="btn btn-sm btn-outline-secondary">
                                     Download PDF
                                 </a>
+                                @if (bill.Status == "Paid")
+                                {
+                                    <a asp-controller="EndUser"
+                                       asp-action="DownloadPaymentReceipt"
+                                       asp-route-id="@bill.Id"
+                                       class="btn btn-sm btn-outline-success">
+                                        Receipt PDF
+                                    </a>
+                                }
                             </td>
                         </tr>
                     }
