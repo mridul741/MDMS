@@ -72,6 +72,28 @@ public sealed record MockPaymentResponseDto(
     string BillStatus,
     DateTime CreatedAtUtc);
 
+public sealed record CreateRazorpayOrderResponseDto(
+    string OrderId,
+    int AmountPaise,
+    string Currency,
+    string KeyId,
+    int BillId,
+    string BillNumber,
+    string CustomerName,
+    string CustomerEmail);
+
+public sealed class VerifyRazorpayPaymentRequestDto
+{
+    [Required]
+    public string RazorpayOrderId { get; set; } = string.Empty;
+
+    [Required]
+    public string RazorpayPaymentId { get; set; } = string.Empty;
+
+    [Required]
+    public string RazorpaySignature { get; set; } = string.Empty;
+}
+
 public sealed record BillDetailDto(
     int Id,
     int CustomerId,

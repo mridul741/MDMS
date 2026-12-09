@@ -246,6 +246,43 @@ namespace MDMS.Frontend.Controllers
             return RedirectToAction(nameof(BillDetails), new { id = billId });
         }
 
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CreateRazorpayOrder(int billId, CancellationToken ct = default)
+        {
+            var result = await _apiClient.CreateRazorpayOrderAsync(billId, ct);
+            if (!result.Success || result.Data is null)
+            {
+                return BadRequest(new { message = result.ErrorMessage ?? "Unable to create Razorpay order." });
+            }
+
+            return Json(result.Data);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> VerifyRazorpayPayment(
+            int billId,
+            string razorpayOrderId,
+            string razorpayPaymentId,
+            string razorpaySignature,
+            CancellationToken ct = default)
+        {
+            var result = await _apiClient.VerifyRazorpayPaymentAsync(
+                billId, razorpayOrderId, razorpayPaymentId, razorpaySignature, ct);
+
+            if (!result.Success || result.Data is null)
+            {
+                TempData["ErrorMessage"] = result.ErrorMessage ?? "Razorpay payment verification failed.";
+            }
+            else
+            {
+                TempData["SuccessMessage"] = $"Razorpay payment succeeded! Ref: {result.Data.ReferenceNumber} (₹{result.Data.Amount:N2}).";
+            }
+
+            return RedirectToAction(nameof(BillDetails), new { id = billId });
+        }
+
         public async Task<IActionResult> MeterData(
             int? meterId = null,
             string range = "Week",
