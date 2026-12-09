@@ -53,6 +53,7 @@ namespace MDMS.Frontend.Controllers
             ViewBag.Status = status;
             ViewBag.SortBy = sortBy;
             ViewBag.SortDir = sortDir;
+            ViewBag.GoogleMapsApiKey = _configuration["Maps:GoogleMapsApiKey"] ?? string.Empty;
 
             try
             {
@@ -178,6 +179,7 @@ namespace MDMS.Frontend.Controllers
             ViewBag.Status = status;
             ViewBag.SortBy = sortBy;
             ViewBag.SortDir = sortDir;
+            ViewBag.GoogleMapsApiKey = _configuration["Maps:GoogleMapsApiKey"] ?? string.Empty;
 
             try
             {

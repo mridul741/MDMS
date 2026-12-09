@@ -111,6 +111,8 @@ services:
       mdms-api:
         condition: service_started
     environment:
+      Maps__GoogleMapsApiKey: AIzaSyBynpqgXb--0S6xFqcZScQOcWuY6yQpfjI
+
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://+:8080
       BackendApi__BaseUrl: http://mdms-api:8080/

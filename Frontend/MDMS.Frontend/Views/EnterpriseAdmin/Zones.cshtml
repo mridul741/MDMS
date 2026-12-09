@@ -1,3 +1,4 @@
+@using System.Text.Json
 @model IReadOnlyList<MDMS.Frontend.Models.ZoneSummaryDto>
 @using MDMS.Frontend.Models
 
@@ -5,11 +6,16 @@
     ViewData["Title"] = "Zone Management";
     Layout = "~/Views/Shared/_Layout.cshtml";
     var adminUsers = ViewBag.AdminUsers as IReadOnlyList<EnterpriseUserItemDto> ?? Array.Empty<EnterpriseUserItemDto>();
+    var googleMapsKey = ViewBag.GoogleMapsApiKey as string ?? string.Empty;
     var search = ViewBag.Search as string;
     var status = ViewBag.Status as string;
     var sortBy = ViewBag.SortBy as string ?? "name";
     var sortDir = ViewBag.SortDir as string ?? "asc";
     string NextDir(string col) => string.Equals(sortBy, col, StringComparison.OrdinalIgnoreCase) && sortDir == "asc" ? "desc" : "asc";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 }
 
 @if (ViewBag.ApiError != null)
@@ -112,7 +118,7 @@
 
 <!-- Add Zone Modal -->
 <div class="modal fade" id="addZoneModal" tabindex="-1" aria-labelledby="addZoneModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-lg">
         <div class="modal-content">
             <form asp-action="CreateZone" method="post">
                 @Html.AntiForgeryToken()
@@ -122,17 +128,39 @@
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center mb-1 gap-2">
+                            <label class="form-label mb-0 fw-semibold">Pin Location on Map (auto-fills Zone details)</label>
+                            <span class="badge bg-info text-dark" id="addZoneMapProviderBadge">Interactive Map</span>
+                        </div>
+                        <div class="input-group input-group-sm mb-2">
+                            <input type="text" id="addZoneMapSearchInput" class="form-control" placeholder="Search city, area, or pincode to jump..." />
+                            <button type="button" class="btn btn-outline-primary" id="addZoneMapSearchBtn">Find</button>
+                        </div>
+                        <div id="addZoneMap" style="height: 260px; border-radius: 8px; overflow: hidden; border: 1px solid rgba(148,163,184,0.35);"></div>
+                        <small class="text-muted d-block mt-1" id="addZonePinStatus">Click anywhere on the map (or drag the pin) to auto-fill Name, Location, Pincode, and coordinates.</small>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Latitude</label>
+                            <input type="number" step="any" name="Latitude" id="addZoneLat" class="form-control form-control-sm" placeholder="20.5937" readonly />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Longitude</label>
+                            <input type="number" step="any" name="Longitude" id="addZoneLng" class="form-control form-control-sm" placeholder="78.9629" readonly />
+                        </div>
+                    </div>
+                    <div class="mb-3">
                         <label class="form-label">Zone Name <span class="text-danger">*</span></label>
-                        <input type="text" name="Name" class="form-control" required maxlength="150" placeholder="e.g., Central Zone" />
+                        <input type="text" name="Name" id="addZoneName" class="form-control" required maxlength="150" placeholder="e.g., Central Zone" />
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-md-7">
                             <label class="form-label">Location <span class="text-danger">*</span></label>
-                            <input type="text" name="Location" class="form-control" required maxlength="200" placeholder="City / Region" />
+                            <input type="text" name="Location" id="addZoneLocation" class="form-control" required maxlength="200" placeholder="City / Region" />
                         </div>
                         <div class="col-md-5">
                             <label class="form-label">Pincode <span class="text-danger">*</span></label>
-                            <input type="text" name="Pincode" class="form-control" required maxlength="20" placeholder="e.g., 560001" />
+                            <input type="text" name="Pincode" id="addZonePincode" class="form-control" required maxlength="20" placeholder="e.g., 560001" />
                         </div>
                     </div>
                     <div class="mb-3">
@@ -235,6 +263,7 @@
 </div>
 
 @section Scripts {
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
         (() => {
             const editModal = document.getElementById('editZoneModal');
@@ -269,6 +298,185 @@
                     const submitBtn = document.getElementById('zoneStatusSubmitBtn');
                     submitBtn.textContent = action;
                     submitBtn.className = nextStatus === 'Active' ? 'btn btn-success' : 'btn btn-danger';
+                });
+            }
+
+            // Interactive Map Pin-Pointing & Auto-Fill inside Add Zone Modal
+            const addModal = document.getElementById('addZoneModal');
+            const mapEl = document.getElementById('addZoneMap');
+            const badgeEl = document.getElementById('addZoneMapProviderBadge');
+            const statusEl = document.getElementById('addZonePinStatus');
+            const latInput = document.getElementById('addZoneLat');
+            const lngInput = document.getElementById('addZoneLng');
+            const nameInput = document.getElementById('addZoneName');
+            const locInput = document.getElementById('addZoneLocation');
+            const pinInput = document.getElementById('addZonePincode');
+            const searchInput = document.getElementById('addZoneMapSearchInput');
+            const searchBtn = document.getElementById('addZoneMapSearchBtn');
+            const googleKey = @Html.Raw(JsonSerializer.Serialize(googleMapsKey));
+
+            let leafletMap = null;
+            let leafletMarker = null;
+            let googleMap = null;
+            let googleMarker = null;
+            let googleGeocoder = null;
+            let lastAutoZoneName = '';
+
+            function applyAutoFill(cityOrArea, locationText, pincode, lat, lng) {
+                if (cityOrArea && (!nameInput.value.trim() || nameInput.value === lastAutoZoneName)) {
+                    const suggested = cityOrArea.endsWith('Zone') ? cityOrArea : `${cityOrArea} Zone`;
+                    nameInput.value = suggested;
+                    lastAutoZoneName = suggested;
+                }
+                if (locationText) locInput.value = locationText;
+                if (pincode) pinInput.value = pincode;
+                if (statusEl) {
+                    statusEl.textContent = `Pinned at ${lat.toFixed(4)}, ${lng.toFixed(4)}${locationText ? ` — ${locationText}` : ''}${pincode ? ` (${pincode})` : ''}.`;
+                }
+            }
+
+            async function reverseGeocodeOsm(lat, lng) {
+                try {
+                    const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&addressdetails=1`);
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    const addr = data.address || {};
+                    const area = addr.suburb || addr.neighbourhood || addr.city_district || addr.town || addr.city || addr.county || addr.state_district || '';
+                    const city = addr.city || addr.town || addr.village || addr.state_district || addr.state || '';
+                    const locationParts = [area && area !== city ? area : null, city, addr.state].filter(Boolean);
+                    const locationText = locationParts.join(', ') || (data.display_name ? data.display_name.split(',').slice(0, 3).join(', ') : '');
+                    applyAutoFill(area || city, locationText, addr.postcode || '', lat, lng);
+                } catch {
+                    if (statusEl) statusEl.textContent = `Pinned at ${lat.toFixed(4)}, ${lng.toFixed(4)}.`;
+                }
+            }
+
+            async function onPinMoved(lat, lng) {
+                latInput.value = lat.toFixed(6);
+                lngInput.value = lng.toFixed(6);
+                if (statusEl) statusEl.textContent = `Pinned at ${lat.toFixed(4)}, ${lng.toFixed(4)} — looking up address...`;
+
+                if (googleGeocoder) {
+                    googleGeocoder.geocode({ location: { lat, lng } }, (results, status) => {
+                        if (status === 'OK' && results && results.length > 0) {
+                            const comps = results[0].address_components || [];
+                            const getComp = type => comps.find(c => c.types.includes(type))?.long_name || '';
+                            const area = getComp('sublocality_level_1') || getComp('sublocality') || getComp('locality') || getComp('administrative_area_level_2');
+                            const city = getComp('locality') || getComp('administrative_area_level_2');
+                            const state = getComp('administrative_area_level_1');
+                            const pincode = getComp('postal_code');
+                            const locationText = [area && area !== city ? area : null, city, state].filter(Boolean).join(', ') || results[0].formatted_address;
+                            applyAutoFill(area || city, locationText, pincode, lat, lng);
+                        } else {
+                            reverseGeocodeOsm(lat, lng);
+                        }
+                    });
+                } else {
+                    await reverseGeocodeOsm(lat, lng);
+                }
+            }
+
+            function setLeafletPin(lat, lng, zoom) {
+                if (!leafletMap) return;
+                if (!leafletMarker) {
+                    leafletMarker = L.marker([lat, lng], { draggable: true }).addTo(leafletMap);
+                    leafletMarker.on('dragend', () => {
+                        const pos = leafletMarker.getLatLng();
+                        onPinMoved(pos.lat, pos.lng);
+                    });
+                } else {
+                    leafletMarker.setLatLng([lat, lng]);
+                }
+                if (zoom) leafletMap.setView([lat, lng], zoom);
+                onPinMoved(lat, lng);
+            }
+
+            function initLeafletPicker() {
+                if (leafletMap || !mapEl || typeof L === 'undefined') return;
+                if (badgeEl) badgeEl.textContent = 'Leaflet / OpenStreetMap';
+                leafletMap = L.map(mapEl).setView([20.5937, 78.9629], 5);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19,
+                    attribution: '&copy; OpenStreetMap contributors'
+                }).addTo(leafletMap);
+                leafletMap.on('click', e => setLeafletPin(e.latlng.lat, e.latlng.lng));
+            }
+
+            function initGooglePicker() {
+                if (googleMap || !mapEl || !window.google || !window.google.maps) return;
+                if (badgeEl) badgeEl.textContent = 'Google Maps';
+                googleGeocoder = new google.maps.Geocoder();
+                googleMap = new google.maps.Map(mapEl, {
+                    center: { lat: 20.5937, lng: 78.9629 },
+                    zoom: 5
+                });
+                googleMap.addListener('click', e => {
+                    const lat = e.latLng.lat();
+                    const lng = e.latLng.lng();
+                    if (!googleMarker) {
+                        googleMarker = new google.maps.Marker({ position: { lat, lng }, map: googleMap, draggable: true });
+                        googleMarker.addListener('dragend', ev => onPinMoved(ev.latLng.lat(), ev.latLng.lng()));
+                    } else {
+                        googleMarker.setPosition({ lat, lng });
+                    }
+                    onPinMoved(lat, lng);
+                });
+            }
+
+            async function jumpToSearch() {
+                const q = (searchInput?.value || '').trim();
+                if (!q) return;
+                if (googleGeocoder && googleMap) {
+                    googleGeocoder.geocode({ address: q }, (results, status) => {
+                        if (status === 'OK' && results && results[0]) {
+                            const loc = results[0].geometry.location;
+                            googleMap.setCenter(loc);
+                            googleMap.setZoom(13);
+                            google.maps.event.trigger(googleMap, 'click', { latLng: loc });
+                        }
+                    });
+                    return;
+                }
+                try {
+                    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(q)}`);
+                    const rows = await res.json();
+                    if (rows && rows[0]) {
+                        setLeafletPin(parseFloat(rows[0].lat), parseFloat(rows[0].lon), 13);
+                    }
+                } catch { }
+            }
+
+            if (searchBtn) searchBtn.addEventListener('click', jumpToSearch);
+            if (searchInput) {
+                searchInput.addEventListener('keydown', e => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        jumpToSearch();
+                    }
+                });
+            }
+
+            if (addModal) {
+                addModal.addEventListener('shown.bs.modal', () => {
+                    if (googleKey && googleKey.trim().length > 0) {
+                        if (window.google && window.google.maps) {
+                            initGooglePicker();
+                        } else if (!window._mdmsAddZoneGoogleLoading) {
+                            window._mdmsAddZoneGoogleLoading = true;
+                            window.gm_authFailure = () => { initLeafletPicker(); setTimeout(() => leafletMap?.invalidateSize(), 100); };
+                            window.initAddZoneGoogleMap = () => {
+                                try { initGooglePicker(); } catch { initLeafletPicker(); }
+                            };
+                            const s = document.createElement('script');
+                            s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(googleKey)}&callback=initAddZoneGoogleMap`;
+                            s.async = true;
+                            s.onerror = () => { initLeafletPicker(); setTimeout(() => leafletMap?.invalidateSize(), 100); };
+                            document.head.appendChild(s);
+                        }
+                    } else {
+                        initLeafletPicker();
+                        setTimeout(() => leafletMap?.invalidateSize(), 100);
+                    }
                 });
             }
         })();

@@ -76,7 +76,7 @@ public sealed class Worker : BackgroundService
             Password = _settings.Password,
             VirtualHost = _settings.VirtualHost,
             DispatchConsumersAsync = true,
-            ConsumerDispatchConcurrency = 5,
+            ConsumerDispatchConcurrency = 15,
             AutomaticRecoveryEnabled = true
         };
 
@@ -86,7 +86,7 @@ public sealed class Worker : BackgroundService
         _channel.ExchangeDeclare(_settings.ExchangeName, ExchangeType.Direct, durable: true, autoDelete: false);
         _channel.QueueDeclare(_settings.QueueName, durable: true, exclusive: false, autoDelete: false);
         _channel.QueueBind(_settings.QueueName, _settings.ExchangeName, _settings.RoutingKey);
-        _channel.BasicQos(prefetchSize: 0, prefetchCount: 5, global: false);
+        _channel.BasicQos(prefetchSize: 0, prefetchCount: 15, global: false);
 
         var consumer = new AsyncEventingBasicConsumer(_channel);
         consumer.Received += async (_, ea) =>
