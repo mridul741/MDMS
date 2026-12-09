@@ -81,4 +81,8 @@ public interface IMdmsApiClient
     // Phase 3 Dummy Payments
     Task<ApiWriteResult<MockPaymentResponseDto>> ProcessMockPaymentAsync(int billId, string methodLabel, bool simulateFailure = false, CancellationToken ct = default);
     Task<DownloadedFileDto?> DownloadPaymentReceiptPdfAsync(int billId, int? transactionId = null, CancellationToken ct = default);
+
+    // Razorpay Test Mode
+    Task<ApiWriteResult<CreateRazorpayOrderResponseDto>> CreateRazorpayOrderAsync(int billId, CancellationToken ct = default);
+    Task<ApiWriteResult<MockPaymentResponseDto>> VerifyRazorpayPaymentAsync(int billId, string razorpayOrderId, string razorpayPaymentId, string razorpaySignature, CancellationToken ct = default);
 }

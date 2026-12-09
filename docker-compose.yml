@@ -46,6 +46,9 @@ services:
       rabbitmq:
         condition: service_healthy
     environment:
+      Razorpay__KeyId: rzp_test_U9vSCvLNKMWyV8
+      Razorpay__KeySecret: BhoAIV3yoWGMjnsRDXne1Pf0
+
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://+:8080
       ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=mdms_db;Username=postgres;Password=mdms_postgres_pw

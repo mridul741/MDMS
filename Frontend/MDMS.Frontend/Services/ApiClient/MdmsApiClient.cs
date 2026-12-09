@@ -350,6 +350,27 @@ public sealed class MdmsApiClient : IMdmsApiClient
             BuildUrl($"api/bills/{billId}/payments/receipt", ("transactionId", transactionId?.ToString())),
             ct);
 
+    public Task<ApiWriteResult<CreateRazorpayOrderResponseDto>> CreateRazorpayOrderAsync(
+        int billId,
+        CancellationToken ct = default)
+        => SendWriteAsync<CreateRazorpayOrderResponseDto>(
+            HttpMethod.Post,
+            $"api/bills/{billId}/payments/razorpay/order",
+            new { },
+            ct);
+
+    public Task<ApiWriteResult<MockPaymentResponseDto>> VerifyRazorpayPaymentAsync(
+        int billId,
+        string razorpayOrderId,
+        string razorpayPaymentId,
+        string razorpaySignature,
+        CancellationToken ct = default)
+        => SendWriteAsync<MockPaymentResponseDto>(
+            HttpMethod.Post,
+            $"api/bills/{billId}/payments/razorpay/verify",
+            new { razorpayOrderId, razorpayPaymentId, razorpaySignature },
+            ct);
+
     private async Task<ApiWriteResult<CsvImportPreviewDto>> UploadCsvPreviewAsync(
         string relativeUrl,
         Stream fileStream,

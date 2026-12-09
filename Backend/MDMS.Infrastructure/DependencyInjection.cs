@@ -41,6 +41,7 @@ public static class DependencyInjection
             .AddDefaultTokenProviders();
 
         services.Configure<RabbitMqSettings>(configuration.GetSection(RabbitMqSettings.SectionName));
+        services.Configure<RazorpaySettings>(configuration.GetSection(RazorpaySettings.SectionName));
         services.AddSingleton<IRabbitMqPublisher, RabbitMqPublisher>();
         services.AddHttpContextAccessor();
         services.AddScoped<IEmailService, SmtpEmailService>();
@@ -50,6 +51,7 @@ public static class DependencyInjection
         services.AddScoped<IOperationsService, OperationsService>();
         services.AddScoped<IBillingService, BillingService>();
         services.AddScoped<IMockPaymentService, MockPaymentService>();
+        services.AddScoped<IRazorpayPaymentService, RazorpayPaymentService>();
         services.AddScoped<IBulkCommandService, BulkCommandService>();
         services.AddScoped<IEndUserReadService, EndUserReadService>();
         services.AddScoped<IZoneAdminReadService, ZoneAdminReadService>();

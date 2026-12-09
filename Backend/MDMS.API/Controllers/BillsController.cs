@@ -14,6 +14,7 @@ public sealed class BillsController : ControllerBase
     private readonly IOperationsService _operationsService;
     private readonly IBillingService _billingService;
     private readonly IMockPaymentService _mockPaymentService;
+    private readonly IRazorpayPaymentService _razorpayPaymentService;
     private readonly ICurrentUserService _currentUser;
 
     public BillsController(
@@ -21,12 +22,14 @@ public sealed class BillsController : ControllerBase
         IOperationsService operationsService,
         IBillingService billingService,
         IMockPaymentService mockPaymentService,
+        IRazorpayPaymentService razorpayPaymentService,
         ICurrentUserService currentUser)
     {
         _endUserReadService = endUserReadService;
         _operationsService = operationsService;
         _billingService = billingService;
         _mockPaymentService = mockPaymentService;
+        _razorpayPaymentService = razorpayPaymentService;
         _currentUser = currentUser;
     }
 
@@ -97,6 +100,27 @@ public sealed class BillsController : ControllerBase
         var actor = await RequireActiveUserAsync(cancellationToken);
         var file = await _mockPaymentService.GeneratePaymentReceiptPdfAsync(id, transactionId, actor, cancellationToken);
         return File(file.Content, file.ContentType, file.FileName);
+    }
+
+    [Authorize(Policy = "EndUserOnly")]
+    [HttpPost("{id:int}/payments/razorpay/order")]
+    public async Task<IActionResult> CreateRazorpayOrder(int id, CancellationToken cancellationToken)
+    {
+        var user = await RequireActiveUserAsync(cancellationToken);
+        var order = await _razorpayPaymentService.CreateOrderAsync(id, user, cancellationToken);
+        return Ok(order);
+    }
+
+    [Authorize(Policy = "EndUserOnly")]
+    [HttpPost("{id:int}/payments/razorpay/verify")]
+    public async Task<IActionResult> VerifyRazorpayPayment(
+        int id,
+        [FromBody] VerifyRazorpayPaymentRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var user = await RequireActiveUserAsync(cancellationToken);
+        var result = await _razorpayPaymentService.VerifyAndRecordPaymentAsync(id, request, user, cancellationToken);
+        return Ok(result);
     }
 
     private async Task<CurrentUserContext> RequireActiveUserAsync(CancellationToken ct)

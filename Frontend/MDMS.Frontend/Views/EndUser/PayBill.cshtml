@@ -27,6 +27,24 @@
                 </div>
             </div>
 
+            <div class="p-3 mb-4 border rounded bg-light d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <div class="fw-semibold">Pay Online with Razorpay (Test Mode)</div>
+                    <small class="text-muted">Opens Razorpay Checkout for UPI, Card, or Net Banking.</small>
+                </div>
+                <button type="button" class="btn btn-primary" id="razorpayPayBtn">Pay with Razorpay</button>
+            </div>
+
+            <div id="razorpayErrorAlert" class="alert alert-danger d-none" role="alert"></div>
+
+            <form asp-controller="EndUser" asp-action="VerifyRazorpayPayment" method="post" id="razorpayVerifyForm" class="d-none">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="billId" value="@Model.Id" />
+                <input type="hidden" name="razorpayOrderId" id="rzpOrderId" />
+                <input type="hidden" name="razorpayPaymentId" id="rzpPaymentId" />
+                <input type="hidden" name="razorpaySignature" id="rzpSignature" />
+            </form>
+
             <form asp-controller="EndUser" asp-action="PayBillMock" method="post" id="dummyGatewayForm">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="billId" value="@Model.Id" />
@@ -81,8 +99,72 @@
 </div>
 
 @section Scripts {
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
     <script>
         (() => {
+            const rzpBtn = document.getElementById('razorpayPayBtn');
+            const rzpErr = document.getElementById('razorpayErrorAlert');
+            const rzpVerifyForm = document.getElementById('razorpayVerifyForm');
+
+            if (rzpBtn && rzpVerifyForm) {
+                rzpBtn.addEventListener('click', async () => {
+                    if (rzpErr) rzpErr.classList.add('d-none');
+                    rzpBtn.disabled = true;
+                    rzpBtn.textContent = 'Creating Order...';
+
+                    try {
+                        const tokenInput = rzpVerifyForm.querySelector('input[name="__RequestVerificationToken"]');
+                        const body = new URLSearchParams({
+                            billId: '@Model.Id',
+                            __RequestVerificationToken: tokenInput ? tokenInput.value : ''
+                        });
+
+                        const res = await fetch('@Url.Action("CreateRazorpayOrder", "EndUser")', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                            body: body.toString()
+                        });
+
+                        const data = await res.json().catch(() => ({}));
+                        if (!res.ok) {
+                            throw new Error(data.message || 'Unable to initialize Razorpay order.');
+                        }
+
+                        if (typeof Razorpay === 'undefined') {
+                            throw new Error('Razorpay Checkout script failed to load.');
+                        }
+
+                        const rzp = new Razorpay({
+                            key: data.keyId,
+                            amount: data.amountPaise,
+                            currency: data.currency,
+                            name: 'MDMS Electricity Billing',
+                            description: `Payment for ${data.billNumber}`,
+                            order_id: data.orderId,
+                            prefill: {
+                                name: data.customerName,
+                                email: data.customerEmail
+                            },
+                            handler: response => {
+                                document.getElementById('rzpOrderId').value = response.razorpay_order_id;
+                                document.getElementById('rzpPaymentId').value = response.razorpay_payment_id;
+                                document.getElementById('rzpSignature').value = response.razorpay_signature;
+                                rzpVerifyForm.submit();
+                            }
+                        });
+                        rzp.open();
+                    } catch (err) {
+                        if (rzpErr) {
+                            rzpErr.textContent = err.message || 'Unable to start Razorpay checkout.';
+                            rzpErr.classList.remove('d-none');
+                        }
+                    } finally {
+                        rzpBtn.disabled = false;
+                        rzpBtn.textContent = 'Pay with Razorpay';
+                    }
+                });
+            }
+
             const form = document.getElementById('dummyGatewayForm');
             const btn = document.getElementById('confirmGatewayPayBtn');
             const banner = document.getElementById('gatewayProcessingBanner');

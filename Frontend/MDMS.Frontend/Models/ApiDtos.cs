@@ -68,6 +68,16 @@ public sealed record MockPaymentResponseDto(
     string BillStatus,
     DateTime CreatedAtUtc);
 
+public sealed record CreateRazorpayOrderResponseDto(
+    string OrderId,
+    int AmountPaise,
+    string Currency,
+    string KeyId,
+    int BillId,
+    string BillNumber,
+    string CustomerName,
+    string CustomerEmail);
+
 public sealed record BillDetailDto(
     int Id,
     int CustomerId,
