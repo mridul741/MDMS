@@ -687,6 +687,14 @@ body {
   opacity: 0.55;
 }
 
+[data-theme="dark"] .gm-style .gm-style-iw-c,
+[data-theme="dark"] .gm-style .gm-style-iw-d,
+[data-theme="dark"] .gm-style .gm-style-iw-c *,
+[data-theme="dark"] .leaflet-popup-content-wrapper,
+[data-theme="dark"] .leaflet-popup-content-wrapper * {
+  color: #0f172a;
+}
+
 /* Responsive */
 
 @media (max-width: 768px) {

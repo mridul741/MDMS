@@ -123,29 +123,32 @@ public sealed class MeterCommandProcessor
 
     private async Task UpdateParentRequestStatusAsync(int requestId, CancellationToken ct)
     {
-        var request = await _db.BulkCommandRequests
-            .Include(r => r.Commands)
-            .FirstOrDefaultAsync(r => r.Id == requestId, ct);
+        var hasInFlight = await _db.MeterCommands
+            .AsNoTracking()
+            .AnyAsync(c =>
+                c.BulkCommandRequestId == requestId &&
+                c.Status != MeterCommandStatus.Succeeded &&
+                c.Status != MeterCommandStatus.Failed, ct);
 
-        if (request is null || request.Commands.Count == 0)
+        if (hasInFlight)
         {
+            await _db.BulkCommandRequests
+                .Where(r => r.Id == requestId && r.Status != MeterCommandStatus.Processing)
+                .ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, MeterCommandStatus.Processing), ct);
             return;
         }
 
-        var allDone = request.Commands.All(c =>
-            c.Status == MeterCommandStatus.Succeeded || c.Status == MeterCommandStatus.Failed);
+        var hasFailed = await _db.MeterCommands
+            .AsNoTracking()
+            .AnyAsync(c => c.BulkCommandRequestId == requestId && c.Status == MeterCommandStatus.Failed, ct);
 
-        if (!allDone)
-        {
-            request.Status = MeterCommandStatus.Processing;
-            await _db.SaveChangesAsync(ct);
-            return;
-        }
+        var finalStatus = hasFailed ? MeterCommandStatus.Failed : MeterCommandStatus.Succeeded;
+        var completedAt = DateTime.UtcNow;
 
-        request.Status = request.Commands.All(c => c.Status == MeterCommandStatus.Succeeded)
-            ? MeterCommandStatus.Succeeded
-            : MeterCommandStatus.Failed;
-        request.CompletedAtUtc = DateTime.UtcNow;
-        await _db.SaveChangesAsync(ct);
+        await _db.BulkCommandRequests
+            .Where(r => r.Id == requestId)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(r => r.Status, finalStatus)
+                .SetProperty(r => r.CompletedAtUtc, completedAt), ct);
     }
 }
