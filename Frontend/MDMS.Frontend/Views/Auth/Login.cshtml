@@ -28,6 +28,11 @@
             justify-content: center;
             padding: 2rem 1.5rem;
         }
+        .login-validation-summary ul {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
         .login-bg-art {
             position: fixed;
             inset: 0;
@@ -281,7 +286,7 @@
                 <h1>Welcome to MDMS</h1>
                 <p class="login-subtitle">Sign in to continue</p>
 
-                <div asp-validation-summary="ModelOnly" class="alert alert-danger small py-2" role="alert"></div>
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger small py-2 login-validation-summary" role="alert"></div>
 
                 <form asp-controller="Auth" asp-action="Login" method="post" novalidate>
                     @Html.AntiForgeryToken()

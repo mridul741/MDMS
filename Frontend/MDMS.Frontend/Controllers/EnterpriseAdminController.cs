@@ -395,6 +395,8 @@ namespace MDMS.Frontend.Controllers
             string range = "Month",
             DateTime? startDate = null,
             DateTime? endDate = null,
+            int page = 1,
+            int pageSize = 10,
             CancellationToken ct = default)
         {
             ViewBag.ZoneId = zoneId;
@@ -407,6 +409,17 @@ namespace MDMS.Frontend.Controllers
                 var dashboard = await _apiClient.GetEnterpriseDashboardAsync(ct);
                 var zones = await _apiClient.GetZonesAsync(ct: ct) ?? Array.Empty<ZoneSummaryDto>();
                 ViewBag.Zones = zones;
+
+                var totalCount = zones.Count;
+                var safeSize = Math.Clamp(pageSize, 5, 50);
+                var totalPages = Math.Max(1, (int)Math.Ceiling((double)totalCount / safeSize));
+                var safePage = Math.Clamp(page, 1, totalPages);
+                ViewBag.Page = safePage;
+                ViewBag.PageSize = safeSize;
+                ViewBag.TotalCount = totalCount;
+                ViewBag.TotalPages = totalPages;
+                ViewBag.PagedZones = zones.Skip((safePage - 1) * safeSize).Take(safeSize).ToList();
+
                 ViewBag.ConsumptionReport = await _apiClient.GetConsumptionReportAsync(zoneId, null, range, startDate, endDate, ct);
                 return View(dashboard);
             }

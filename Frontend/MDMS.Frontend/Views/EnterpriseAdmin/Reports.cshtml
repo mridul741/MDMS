@@ -6,6 +6,11 @@
     ViewData["Title"] = "Enterprise Reports";
     Layout = "~/Views/Shared/_Layout.cshtml";
     var zones = ViewBag.Zones as IReadOnlyList<ZoneSummaryDto> ?? Array.Empty<ZoneSummaryDto>();
+    var pagedZones = ViewBag.PagedZones as IReadOnlyList<ZoneSummaryDto> ?? zones;
+    var page = (int)(ViewBag.Page ?? 1);
+    var pageSize = (int)(ViewBag.PageSize ?? 10);
+    var totalCount = (int)(ViewBag.TotalCount ?? zones.Count);
+    var totalPages = (int)(ViewBag.TotalPages ?? 1);
     var report = ViewBag.ConsumptionReport as ConsumptionReportDto;
     var selectedZoneId = ViewBag.ZoneId as int?;
     var range = ViewBag.Range as string ?? "Month";
@@ -87,12 +92,18 @@
     </div>
 
     <div class="card p-4">
-        <h5 class="mb-3">Zone Summary</h5>
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+            <h5 class="mb-0">Zone Summary (@totalCount)</h5>
+            @if (totalCount > 0)
+            {
+                <span class="small text-muted">Page @(page) of @totalPages</span>
+            }
+        </div>
         <div class="table-responsive">
             <table class="table table-sm align-middle mb-0">
                 <thead><tr><th>Code</th><th>Zone</th><th>Admin</th><th>Meters</th><th>Status</th></tr></thead>
                 <tbody>
-                    @foreach (var z in zones)
+                    @foreach (var z in pagedZones)
                     {
                         <tr>
                             <td>@z.Code</td>
@@ -105,6 +116,47 @@
                 </tbody>
             </table>
         </div>
+
+        @if (totalPages > 1)
+        {
+            <nav aria-label="Enterprise zone summary pagination" class="mt-3">
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item @(page <= 1 ? "disabled" : "")">
+                        <a class="page-link"
+                           asp-action="Reports"
+                           asp-route-zoneId="@selectedZoneId"
+                           asp-route-range="@range"
+                           asp-route-startDate="@startDate"
+                           asp-route-endDate="@endDate"
+                           asp-route-page="@(page - 1)"
+                           asp-route-pageSize="@pageSize">Previous</a>
+                    </li>
+                    @for (var p = 1; p <= totalPages; p++)
+                    {
+                        <li class="page-item @(p == page ? "active" : "")">
+                            <a class="page-link"
+                               asp-action="Reports"
+                               asp-route-zoneId="@selectedZoneId"
+                               asp-route-range="@range"
+                               asp-route-startDate="@startDate"
+                               asp-route-endDate="@endDate"
+                               asp-route-page="@p"
+                               asp-route-pageSize="@pageSize">@p</a>
+                        </li>
+                    }
+                    <li class="page-item @(page >= totalPages ? "disabled" : "")">
+                        <a class="page-link"
+                           asp-action="Reports"
+                           asp-route-zoneId="@selectedZoneId"
+                           asp-route-range="@range"
+                           asp-route-startDate="@startDate"
+                           asp-route-endDate="@endDate"
+                           asp-route-page="@(page + 1)"
+                           asp-route-pageSize="@pageSize">Next</a>
+                    </li>
+                </ul>
+            </nav>
+        }
     </div>
 }
 

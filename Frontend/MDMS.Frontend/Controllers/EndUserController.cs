@@ -187,6 +187,34 @@ namespace MDMS.Frontend.Controllers
             }
         }
 
+        [HttpGet]
+        public async Task<IActionResult> PayBill(int id, CancellationToken ct = default)
+        {
+            try
+            {
+                var detail = await _apiClient.GetBillByIdAsync(id, ct);
+                if (detail is null)
+                {
+                    TempData["ErrorMessage"] = $"Bill #{id} was not found.";
+                    return RedirectToAction(nameof(Bills));
+                }
+
+                if (string.Equals(detail.Status, "Paid", StringComparison.OrdinalIgnoreCase))
+                {
+                    TempData["SuccessMessage"] = $"Bill #{id} is already paid.";
+                    return RedirectToAction(nameof(BillDetails), new { id });
+                }
+
+                return View(detail);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to load PayBill page for Bill #{BillId}.", id);
+                TempData["ErrorMessage"] = "Unable to load payment page from the Backend API.";
+                return RedirectToAction(nameof(Bills));
+            }
+        }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> PayBillMock(

@@ -207,7 +207,7 @@
             refreshBtn.addEventListener('click', refreshNow);
 
             if (['Pending', 'Queued', 'Processing'].includes('@s.Status')) {
-                timerId = setInterval(refreshNow, 2000);
+                timerId = setInterval(refreshNow, 1000);
             }
         })();
     </script>
