@@ -13,6 +13,7 @@ public sealed class Worker : BackgroundService
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly RabbitMqSettings _settings;
     private readonly ILogger<Worker> _logger;
+    private readonly object _channelLock = new();
     private IConnection? _connection;
     private IModel? _channel;
 
@@ -75,6 +76,7 @@ public sealed class Worker : BackgroundService
             Password = _settings.Password,
             VirtualHost = _settings.VirtualHost,
             DispatchConsumersAsync = true,
+            ConsumerDispatchConcurrency = 5,
             AutomaticRecoveryEnabled = true
         };
 
@@ -84,14 +86,14 @@ public sealed class Worker : BackgroundService
         _channel.ExchangeDeclare(_settings.ExchangeName, ExchangeType.Direct, durable: true, autoDelete: false);
         _channel.QueueDeclare(_settings.QueueName, durable: true, exclusive: false, autoDelete: false);
         _channel.QueueBind(_settings.QueueName, _settings.ExchangeName, _settings.RoutingKey);
-        _channel.BasicQos(prefetchSize: 0, prefetchCount: 1, global: false);
+        _channel.BasicQos(prefetchSize: 0, prefetchCount: 5, global: false);
 
         var consumer = new AsyncEventingBasicConsumer(_channel);
         consumer.Received += async (_, ea) =>
         {
             if (stoppingToken.IsCancellationRequested)
             {
-                _channel.BasicNack(ea.DeliveryTag, multiple: false, requeue: true);
+                lock (_channelLock) { _channel.BasicNack(ea.DeliveryTag, multiple: false, requeue: true); }
                 return;
             }
 
@@ -102,7 +104,7 @@ public sealed class Worker : BackgroundService
                 if (message is null)
                 {
                     _logger.LogWarning("Received invalid/null MeterCommandMessage payload; discarding.");
-                    _channel.BasicAck(ea.DeliveryTag, multiple: false);
+                    lock (_channelLock) { _channel.BasicAck(ea.DeliveryTag, multiple: false); }
                     return;
                 }
 
@@ -112,18 +114,18 @@ public sealed class Worker : BackgroundService
 
                 if (shouldAck)
                 {
-                    _channel.BasicAck(ea.DeliveryTag, multiple: false);
+                    lock (_channelLock) { _channel.BasicAck(ea.DeliveryTag, multiple: false); }
                 }
                 else
                 {
                     await Task.Delay(300, stoppingToken);
-                    _channel.BasicNack(ea.DeliveryTag, multiple: false, requeue: true);
+                    lock (_channelLock) { _channel.BasicNack(ea.DeliveryTag, multiple: false, requeue: true); }
                 }
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Unhandled error processing RabbitMQ delivery {DeliveryTag}.", ea.DeliveryTag);
-                _channel.BasicNack(ea.DeliveryTag, multiple: false, requeue: true);
+                lock (_channelLock) { _channel.BasicNack(ea.DeliveryTag, multiple: false, requeue: true); }
             }
         };
 

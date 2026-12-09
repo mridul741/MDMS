@@ -536,6 +536,8 @@ namespace MDMS.Frontend.Controllers
             string range = "Week",
             DateTime? startDate = null,
             DateTime? endDate = null,
+            int page = 1,
+            int pageSize = 10,
             CancellationToken ct = default)
         {
             ViewBag.Range = range;
@@ -548,6 +550,7 @@ namespace MDMS.Frontend.Controllers
                 ViewBag.Meters = meters?.Meters.Items ?? Array.Empty<MeterListItemDto>();
 
                 var selectedMeterId = meterId ?? meters?.Meters.Items.FirstOrDefault()?.Id;
+                ViewBag.SelectedMeterId = selectedMeterId;
                 ViewBag.ConsumptionReport = await _apiClient.GetConsumptionReportAsync(null, selectedMeterId, range, startDate, endDate, ct);
                 if (!selectedMeterId.HasValue)
                 {
@@ -555,6 +558,22 @@ namespace MDMS.Frontend.Controllers
                 }
 
                 var readings = await _apiClient.GetMeterReadingsAsync(selectedMeterId.Value, range, startDate, endDate, ct);
+                if (readings is not null)
+                {
+                    var totalCount = readings.Readings.Count;
+                    var safeSize = Math.Clamp(pageSize, 5, 50);
+                    var totalPages = Math.Max(1, (int)Math.Ceiling((double)totalCount / safeSize));
+                    var safePage = Math.Clamp(page, 1, totalPages);
+                    ViewBag.Page = safePage;
+                    ViewBag.PageSize = safeSize;
+                    ViewBag.TotalCount = totalCount;
+                    ViewBag.TotalPages = totalPages;
+                    ViewBag.PagedReadings = readings.Readings
+                        .Skip((safePage - 1) * safeSize)
+                        .Take(safeSize)
+                        .ToList();
+                }
+
                 return View(readings);
             }
             catch (Exception ex)

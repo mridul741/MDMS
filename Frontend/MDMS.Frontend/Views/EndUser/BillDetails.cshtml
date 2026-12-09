@@ -26,7 +26,7 @@
         {
             @if (Model.Status != "Paid")
             {
-                <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#payNowModal">Pay Now</button>
+                <a asp-controller="EndUser" asp-action="PayBill" asp-route-id="@Model.Id" class="btn btn-success">Pay Now</a>
             }
             else
             {

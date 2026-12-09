@@ -106,14 +106,12 @@
                             <td class="d-flex gap-1">
                                 @if (bill.Status != "Paid")
                                 {
-                                    <button type="button"
-                                            class="btn btn-sm btn-success"
-                                            data-bs-toggle="modal"
-                                            data-bs-target="#payNowModal"
-                                            data-bill-id="@bill.Id"
-                                            data-bill-label="@bill.BillingMonth.ToString("MMM yyyy") (@bill.MeterNumber) — ₹@bill.TotalAmount.ToString("N2")">
+                                    <a asp-controller="EndUser"
+                                       asp-action="PayBill"
+                                       asp-route-id="@bill.Id"
+                                       class="btn btn-sm btn-success">
                                         Pay Now
-                                    </button>
+                                    </a>
                                 }
                                 <a asp-controller="EndUser"
                                    asp-action="BillDetails"

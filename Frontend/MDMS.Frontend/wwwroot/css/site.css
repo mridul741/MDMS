@@ -662,6 +662,31 @@ body {
   color: var(--muted) !important;
 }
 
+[data-theme="dark"] .pagination .page-link {
+  background-color: var(--surface-alt);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+[data-theme="dark"] .pagination .page-link:hover {
+  background-color: #334155;
+  border-color: #475569;
+  color: #ffffff;
+}
+
+[data-theme="dark"] .pagination .page-item.active .page-link {
+  background-color: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+
+[data-theme="dark"] .pagination .page-item.disabled .page-link {
+  background-color: var(--surface);
+  border-color: var(--border);
+  color: var(--muted);
+  opacity: 0.55;
+}
+
 /* Responsive */
 
 @media (max-width: 768px) {
